@@ -661,6 +661,100 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
   .hs{background:none;border-color:#bbb}
   .card,.stats>div{break-inside:avoid;box-shadow:none}
 }
+/* ======================================================================
+   v7 — MODERN MINIMALIS. Hanya tampilan: HTML/JS/Firebase tidak diubah.
+   Prinsip: satu warna utama (navy), hijau/merah hanya untuk makna angka,
+   radius & bayangan seragam, jarak kelipatan 8px, teks kecil lebih kontras.
+   ====================================================================== */
+:root{--paper:#f5f7fb;--muted:#55677f;--line:#e6ebf2;
+  --shadow-s:0 1px 2px rgba(15,35,70,.04);
+  --shadow-m:0 1px 2px rgba(15,35,70,.05),0 12px 32px -16px rgba(15,35,70,.18)}
+html,body{background:var(--paper)}
+body{background:var(--paper);font-variant-numeric:tabular-nums}
+.top{background:#0c2147;box-shadow:none}
+.net{background:rgba(255,255,255,.06)}
+/* satu pola ketebalan: 500 & 700 */
+.brand h1,.pagehead h2,.card h2,.cc-h h3,.sal b,.hs b,.kpi .v,.stats b,.tsum b,.side-card .sv,.side-card .sn,
+.slot-time b,.mt,.mday,.sheet-head h2,.dlg-box h3,.cal-t,.money input,.note .amt,.tbl tfoot td,.pay .r.tot b,.pay .r.sisa b{font-weight:700}
+/* label tanpa huruf kapital semua */
+.sal label,.tbl th,.range-row label span{text-transform:none;letter-spacing:0}
+.sal label{font-size:13px;font-weight:500;color:#b7c8e4}
+.tbl th{font-weight:600;font-size:12.5px}
+/* kartu: satu radius, satu bayangan tipis, garis halus */
+.card,.slot,.note,.mrow,.tsum div,.stats>div,.range,.nav,.seg,.kpi{border-color:var(--line)}
+.card,.slot,.kpi{border-radius:20px}
+.card:hover,.slot:hover{box-shadow:var(--shadow-s)}
+/* saldo: gradasi tenang, tanpa hijau neon */
+.hero{background:radial-gradient(80% 140% at 100% 0%,rgba(255,255,255,.10),transparent 55%),linear-gradient(135deg,#143262 0%,#1d4f95 100%);box-shadow:var(--shadow-m);border-radius:20px}
+.hero.neg{background:linear-gradient(135deg,#2a2f5e 0%,#86304a 100%)}
+.hero svg.pitch{opacity:.06}
+.hero .state,.hero .state.pos,.hero .state.neg{background:rgba(255,255,255,.14);font-weight:600}
+.sal b sup{color:rgba(255,255,255,.62)}
+.hero-xls{background:#fff;color:var(--navy-800);box-shadow:none;font-weight:700;padding:11px 20px}
+.hero-xls:hover{filter:none;background:#eef3fa}
+/* tombol: tonal, bukan warna penuh */
+.act{box-shadow:none;font-weight:600}
+.act.in{background:var(--in-soft);color:var(--in)}
+.act.out{background:var(--out-soft);color:var(--out)}
+.act.in:hover{filter:none;background:#d3f0e3}.act.out:hover{filter:none;background:#fadde0}
+.save{background:var(--in);font-weight:700}.save.out{background:var(--out)}
+.print-btn.xls{background:var(--navy-800);border-color:var(--navy-800);box-shadow:none}
+.seg{background:#e9eef5}
+.seg button[aria-pressed=true]{box-shadow:0 1px 2px rgba(15,35,70,.1)}
+/* grafik & donut: garis pucat, legenda halus */
+.ch-grid{stroke:#edf1f6}.ch-base{stroke:#d3dce8}
+.ch-ax{fill:#6b7c93;font-weight:500}
+.ch-sel{fill:rgba(29,80,153,.05)}
+.lg{font-weight:600;padding:6px 12px}
+.spark{display:none}
+.dn-row span{font-weight:500}
+.dn-row.z{opacity:.4;order:2}
+/* tabel */
+.tbl tbody tr:nth-child(even){background:none}
+.tbl td{border-bottom-color:#f0f3f8}
+/* tab bawah HP: aksen putih, bukan emas */
+.tab[aria-selected=true] svg{color:#fff}
+.tab[aria-selected=true]::before{background:var(--cyan)}
+.tabs::before{height:28px;opacity:.6}
+/* skeleton saat data belum masuk */
+@keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:no-preference){
+  .hero.load b{background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.22),rgba(255,255,255,.10));background-size:200% 100%;animation:shim 1.4s linear infinite}
+  .hwrap.load .kpi .v{background:linear-gradient(90deg,#eef2f7,#e0e7f0,#eef2f7);background-size:200% 100%;animation:shim 1.4s linear infinite}
+}
+@media screen and (min-width:1100px){
+  :root{--side:240px}
+  .top{background:#0c2147;border-right:0}
+  .tab{font-weight:600}
+  .tab[aria-selected=true]{background:rgba(255,255,255,.09);color:#fff}
+  .tab[aria-selected=true]::before{display:none}
+  .sq,.sq.in,.sq.out{background:rgba(255,255,255,.07);box-shadow:none;font-weight:600;padding:11px 6px}
+  .sq.in svg{color:var(--in-on-dark)}.sq.out svg{color:var(--out-on-dark)}
+  .sq:hover,.side-card:hover{filter:none;background:rgba(255,255,255,.12)}
+  .side-card{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.06);padding:14px 16px}
+  .side-card .sl{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:600;color:#a4b7d4}
+  .side-card .sv{font-size:22px}
+  .net{background:transparent}
+  .app{padding:32px clamp(28px,3vw,56px) 64px}
+  .pagehead{margin-bottom:24px}
+  .pagehead h2{font-size:26px}
+  .ph-date{box-shadow:none;font-weight:600}
+  .ctl{gap:12px;margin-bottom:24px;align-items:stretch}
+  .seg,.nav,.chip-btn{height:46px;box-shadow:none}
+  .seg{padding:4px}
+  .seg button{padding:0 22px}
+  .chip-btn{padding:0 20px}
+  .hwrap{gap:20px;margin-bottom:20px}
+  .hwrap>.hero{border-radius:20px}
+  .kpi{border-radius:20px;padding:22px 24px;box-shadow:var(--shadow-s)}
+  .kpi-sub{margin-top:auto;color:var(--muted)}
+  .kpi-h{font-weight:600;color:#3d526e}
+  #repBody{gap:20px}
+  .card{padding:24px 26px;border-radius:20px}
+  .cc{padding:24px 26px}
+  .tbl-wrap{margin:0 -26px;padding:0 26px}
+  #timBody,#catBody{gap:20px}
+}
 </style>
 </head>
 <body>
@@ -1121,7 +1215,7 @@ function drawTrend(){
   s+=`<rect class="ch-hv" id="hv" x="0" y="${padT}" width="${band}" height="${ph}" rx="6"/>`;
   const nb=(on.masuk?1:0)+(on.keluar?1:0);
   if(nb){
-    const gw=Math.min(band*.78,nb*24),gap=nb>1?Math.min(3,gw*.06):0,bw=Math.max(1.5,(gw-gap*(nb-1))/nb),r=Math.min(3,bw/2);
+    const gw=Math.min(band*.78,nb*24),gap=nb>1?Math.min(3,gw*.06):0,bw=Math.max(1.5,(gw-gap*(nb-1))/nb),r=Math.min(5,bw/2);
     const bar=(x,v,cls)=>{if(!(v>0))return"";const h=Math.max(2,y0-Y(v)),t=y0-h;return`<path class="${cls}" d="M${x} ${y0}V${t+r}Q${x} ${t} ${x+r} ${t}H${x+bw-r}Q${x+bw} ${t} ${x+bw} ${t+r}V${y0}Z"/>`};
     B.forEach((x,i)=>{let bx=padL+i*band+(band-gw)/2;if(on.masuk){s+=bar(bx,x.masuk,"ch-in");bx+=bw+gap}if(on.keluar)s+=bar(bx,x.keluar,"ch-out")});
   }
