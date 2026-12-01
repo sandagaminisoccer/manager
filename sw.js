@@ -2,7 +2,7 @@
    Tujuan: aplikasi cepat dibuka & tetap bisa dibuka saat sinyal lemah/offline.
    Data Firebase TIDAK disentuh di sini.
    >>> Setiap kali upload versi baru index.html ke GitHub, naikkan angka VERSION di bawah. <<< */
-const VERSION = 'v8';
+const VERSION = 'v10';
 const SHELL = 'manager-shell-' + VERSION;
 const LIBS = 'manager-libs-' + VERSION;
 const SHELL_FILES = ['./', 'index.html', 'manifest.json', 'ikon.png', 'ikon-192.png', 'ikon-180.png', 'logo.png'];

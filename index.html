@@ -4,14 +4,15 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <title>MANAGER SANDAGA MINISOCCER</title>
-<meta name="theme-color" content="#0a1f40"/>
+<meta name="theme-color" content="#f2f2f7" media="(max-width:1099px)"/>
+<meta name="theme-color" content="#0a1f40" media="(min-width:1100px)"/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/png" href="ikon-192.png"/>
 <link rel="apple-touch-icon" href="ikon-180.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="Manager"/>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin/>
 <link rel="preconnect" href="https://miniso1-default-rtdb.firebaseio.com" crossorigin/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -779,6 +780,271 @@ body{background:var(--paper);font-variant-numeric:tabular-nums}
   #view-catatan>.filters{margin:0 0 16px}
   #catBody>.sum-line{margin:0}
 }
+
+/* ======================================================================
+   v9 — GAYA iOS (iPhone). Hanya tampilan: HTML/JS/Firebase tidak diubah.
+   Latar abu iOS, kartu putih tanpa garis, kontrol segmented ala iOS,
+   tab bar kaca melayang, judul besar, lembar isian & dialog ala iOS.
+   ====================================================================== */
+:root{
+  --paper:#f2f2f7;--line:rgba(60,60,67,.12);--muted:#5f6674;
+  --in:#1a9a58;--in-soft:rgba(52,199,89,.14);--out:#e0352b;--out-soft:rgba(255,59,48,.12);
+  --c-in:#1a9a58;--c-out:#e0352b;
+  --ios-blue:#0a63d6;--ios-fill:rgba(118,118,128,.12);--ios-sep:rgba(60,60,67,.14);
+  --shadow-s:0 0 0 .5px rgba(60,60,67,.07),0 6px 20px -12px rgba(0,0,0,.12);
+  --shadow-m:0 18px 36px -18px rgba(16,55,120,.5);
+  --display:-apple-system,BlinkMacSystemFont,'SF Pro Display','Plus Jakarta Sans',system-ui,'Segoe UI',Roboto,sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,'SF Pro Text','Plus Jakarta Sans',system-ui,'Segoe UI',Roboto,sans-serif;
+}
+html,body{background:var(--paper);-webkit-font-smoothing:antialiased}
+body{letter-spacing:-.005em}
+
+/* ---- kartu: tanpa garis, bayangan sangat tipis ---- */
+.card,.slot,.kpi,.tsum div,.stats>div,.note,.mrow,.range,.nav{border:0;box-shadow:var(--shadow-s)}
+.card,.slot,.kpi{border-radius:22px}
+.mrow,.note,.tsum div,.stats>div,.range{border-radius:18px}
+.card h2,.cc-h h3{font-weight:700;letter-spacing:-.015em}
+.slot-time,.mt{border-right:0}
+.slot-time b{font-weight:700;letter-spacing:-.03em}
+.pay{border-top:.5px solid var(--ios-sep)}
+.brow,.tx{border-top:.5px solid var(--ios-sep)}
+.tbl th{border-bottom:1px solid var(--ios-sep)}
+.tbl td{border-bottom:.5px solid var(--ios-sep)}
+.tbl tfoot td{border-top:1px solid var(--ios-sep);background:none;font-weight:700}
+.slot.now{box-shadow:0 0 0 2px var(--ios-blue),var(--shadow-s)}
+.note{padding-left:26px}
+.note::before{left:11px;top:13px;bottom:13px;width:4px;border-radius:2px}
+.mday{font:600 13px/1.2 var(--display);color:var(--muted);margin:18px 6px 8px}
+.mday em{background:var(--ios-blue);color:#fff;font-weight:600}
+.chip{font-weight:600}
+.chip.warn{background:rgba(255,159,10,.16);color:#9a5b00}
+.chip.ok{color:var(--in)}
+.empty b{font-weight:700}
+
+/* ---- kontrol: segmented, tanggal, filter ---- */
+.seg{background:var(--ios-fill);border-radius:12px;padding:2px;border:0;box-shadow:none}
+.seg button{border-radius:10px;font-weight:600;color:rgba(60,60,67,.75)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04)}
+.nav{background:#fff;border-radius:14px}
+.nav>button{color:var(--ios-blue)}
+.pick{font-weight:600}
+.chip-btn{border:0;background:#fff;color:var(--ios-blue);font-weight:600;box-shadow:var(--shadow-s)}
+.chip-btn[aria-pressed=true]{background:var(--navy-800);color:#fff}
+.filters button{border:0;background:var(--ios-fill);color:rgba(60,60,67,.8);font-weight:600}
+.filters button[aria-pressed=true]{background:var(--navy-800);color:#fff}
+.lg{border:0;background:var(--ios-fill);font-weight:600}
+.lg[aria-pressed=false]{background:transparent;color:var(--muted)}
+.range-row input,.range-row input[type=date]{border:0;background:var(--ios-fill);border-radius:12px}
+.act{border-radius:16px}
+.ib{border:0;background:var(--ios-fill);border-radius:50%}
+
+/* ---- kartu saldo ---- */
+.hero,.hwrap>.hero{border-radius:28px}
+.hero{background:radial-gradient(90% 120% at 100% 0%,rgba(255,255,255,.16),transparent 55%),linear-gradient(145deg,#0f2d5e 0%,#1a4f9c 100%)}
+.hero.neg{background:radial-gradient(90% 120% at 100% 0%,rgba(255,255,255,.12),transparent 55%),linear-gradient(145deg,#2a2f5e 0%,#86304a 100%)}
+.hero .state,.hero .state.pos,.hero .state.neg{background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sal b{font-weight:700;letter-spacing:-.035em}
+.hs{background:rgba(255,255,255,.12);border:0;border-radius:18px}
+.hero-xls{font-weight:600}
+
+/* ---- tombol: efek tekan ala iOS ---- */
+.tab,.chip-btn,.filters button,.seg button,.sq,.side-card,.ib,.act,.mrow,.nav>button,.save{transition:transform .14s ease,background-color .2s,color .2s}
+.tab:active,.chip-btn:active,.filters button:active,.sq:active,.side-card:active,.ib:active,.act:active,.save:active{transform:scale(.96)}
+.mrow:active{transform:scale(.985)}
+
+/* ---- lembar isian ---- */
+.sheet-bg{background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sheet-box{background:var(--paper);border-radius:28px 28px 0 0}
+.grab{width:36px;height:5px;background:rgba(60,60,67,.3);border-radius:3px}
+.sheet-head h2{font-weight:700;font-size:22px;letter-spacing:-.02em}
+.x{width:30px;height:30px;font-size:12px;background:var(--ios-fill);color:rgba(60,60,67,.7)}
+.typeseg{background:var(--ios-fill);border-radius:12px;padding:2px;gap:2px}
+.typeseg button{border:0;background:transparent;border-radius:10px;padding:9px}
+.typeseg button[aria-pressed=true].in{background:#fff;color:var(--in);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.typeseg button[aria-pressed=true].out{background:#fff;color:var(--out);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+.fld>span{font-weight:600;padding-left:4px}
+.fld input,.fld select,.money{border:0;background:#fff;border-radius:14px;min-height:50px}
+.money{min-height:0}
+.fld input:focus,.fld select:focus,.money:focus-within{outline:2px solid rgba(10,99,214,.45);outline-offset:0}
+.mets button{border:0;background:#fff;border-radius:12px;font-weight:600}
+.mets button[aria-pressed=true]{background:var(--navy-800);color:#fff}
+.save,.save.out{border-radius:16px;font-weight:700;box-shadow:none}
+.save{background:var(--in)}
+.save.out{background:var(--out)}
+@media (min-width:760px){.sheet-box{border-radius:28px}}
+
+/* ---- dialog ala iOS alert ---- */
+.dlg{background:rgba(0,0,0,.28)}
+.dlg-box{max-width:300px;padding:22px 0 0;text-align:center;overflow:hidden;border-radius:22px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.dlg-box h3{font-size:17px;font-weight:700;padding:0 20px}
+.dlg-box p{font-size:13.5px;padding:0 20px;margin-bottom:18px}
+.dlg-btns{gap:0;border-top:.5px solid var(--ios-sep)}
+.dlg-btns button{border:0;background:none;border-radius:0;padding:14px;font-size:17px;font-weight:500;color:var(--ios-blue)}
+.dlg-btns button+button{border-left:.5px solid var(--ios-sep);font-weight:700}
+.dlg-btns .danger{background:none;color:var(--out)}
+.toast{background:rgba(28,28,30,.88);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:999px;font-weight:500;padding:11px 20px}
+
+/* ---- HP & tablet: header kaca + judul besar ---- */
+@media (max-width:1099px){
+  .top{background:rgba(242,242,247,.96);color:var(--ink);box-shadow:none;border-bottom:.5px solid var(--ios-sep);padding:calc(8px + var(--safe-t)) 16px 8px}
+  .top::after{display:none}
+  .brand img{width:30px;filter:none}
+  .brand h1{font-size:17px;font-weight:700;color:var(--ink)}
+  .brand small{color:var(--muted)}
+  .net{background:var(--ios-fill);color:var(--muted)}
+  .pagehead{display:block;margin:6px 4px 16px}
+  .pagehead h2{margin:0;font:700 32px/1.1 var(--display);letter-spacing:-.028em;color:var(--ink)}
+  .pagehead p{margin:4px 0 0;color:var(--muted);font-size:15px}
+}
+/* HP: tab bar kaca melayang */
+@media (max-width:759px){
+  .tabs{left:14px;right:14px;bottom:calc(10px + var(--safe-b));padding:6px;border-radius:30px;background:rgba(255,255,255,.74);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:.5px solid rgba(255,255,255,.7);box-shadow:0 12px 32px -10px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.06)}
+  .tabs::before{display:none}
+  .tab{color:#667085;font-size:11px;font-weight:600;padding:8px 4px 7px;border-radius:24px}
+  .tab[aria-selected=true]{color:var(--ios-blue);background:rgba(10,99,214,.1)}
+  .tab[aria-selected=true] svg{color:inherit}
+  .tab[aria-selected=true]::before{display:none}
+  .app{padding-bottom:calc(116px + var(--safe-b))}
+  .toast{bottom:calc(104px + var(--safe-b))}
+}
+/* tablet: tab di header, gaya kapsul */
+@media (min-width:760px) and (max-width:1099px){
+  .top{background:rgba(242,242,247,.8);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px)}
+  .tab{color:#5f6b7d;border-radius:999px}
+  .tab:hover{background:var(--ios-fill)}
+  .tab[aria-selected=true]{color:var(--ios-blue);background:rgba(10,99,214,.1)}
+  .tab[aria-selected=true] svg{color:inherit}
+}
+/* desktop: sidebar lebih lembut */
+@media (min-width:1100px){
+  .top{background:linear-gradient(180deg,#0e2a58,#0a1d40)}
+  .tab,.sq{border-radius:12px}
+  .side-card{border-radius:18px}
+  .pagehead h2{font-size:32px;font-weight:700;letter-spacing:-.03em}
+  .seg{height:44px}
+}
+@media (prefers-reduced-motion:reduce){.tab:active,.chip-btn:active,.filters button:active,.sq:active,.side-card:active,.ib:active,.act:active,.save:active,.mrow:active{transform:none}}
+
+/* ======================================================================
+   v10 — GAYA iPHONE LIPAT (iPhone Duo). Hanya tampilan.
+   Wallpaper langit-pasir, kartu kaca putih, widget berwarna (biru/hijau/
+   merah muda), dock kaca vertikal di kanan dengan ikon ala aplikasi iOS,
+   tombol bulat kaca di pojok kanan bawah, pil gelap "pulau" di header.
+   HP sempit (<600px) tetap memakai tab bar kaca di bawah.
+   ====================================================================== */
+:root{--dock:112px;--glass:rgba(255,255,255,.74);--glass-line:rgba(255,255,255,.7)}
+html{background:#cdbb97}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(110% 46% at 18% 104%,rgba(240,226,196,.95) 0%,transparent 62%),
+    radial-gradient(90% 44% at 96% 90%,rgba(196,172,130,.85) 0%,transparent 66%),
+    radial-gradient(70% 30% at 70% 58%,rgba(120,128,140,.35) 0%,transparent 70%),
+    linear-gradient(180deg,#93aec6 0%,#b4c4d2 30%,#d3c9b6 62%,#cdb994 100%)}
+@media print{body::before{display:none}}
+
+/* ---- kartu kaca ---- */
+.card,.slot,.range,.nav,.dn-card{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:.5px solid var(--glass-line);box-shadow:0 10px 30px -16px rgba(35,45,65,.4)}
+.mrow,.note,.tsum div,.stats>div{background:rgba(255,255,255,.84);border:.5px solid var(--glass-line);box-shadow:0 8px 22px -16px rgba(35,45,65,.4)}
+.mrow:hover{background:#fff}
+.slot.now{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--ios-blue),0 10px 30px -14px rgba(35,45,65,.45)}
+.seg{background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.filters button{background:rgba(255,255,255,.58);color:#27323f}
+.filters button[aria-pressed=true]{background:var(--navy-800);color:#fff}
+.chip-btn{background:rgba(255,255,255,.86)}
+.chip-btn[aria-pressed=true]{background:var(--navy-800);color:#fff}
+.lg{background:rgba(118,118,128,.12)}
+.pagehead h2{color:#0f1b2d}
+.pagehead p,.sum-line,.mday,.ch-hint,.range-sum{color:#2b3647}
+.offline-bar{background:rgba(255,246,224,.92)}
+
+/* ---- kartu saldo = widget cuaca (biru) ---- */
+.hero,.hwrap>.hero{border-radius:30px}
+.hero{background:radial-gradient(90% 90% at 100% 0%,rgba(255,255,255,.22),transparent 60%),linear-gradient(180deg,#3a6fae 0%,#5b9bd5 100%);box-shadow:0 16px 34px -18px rgba(30,70,130,.7)}
+.hero.neg{background:radial-gradient(90% 90% at 100% 0%,rgba(255,255,255,.16),transparent 60%),linear-gradient(160deg,#6a4a98 0%,#c2415f 100%)}
+.hs{background:rgba(12,36,84,.26)}
+@media (max-width:599px){.pick{font-size:13.5px;white-space:nowrap}}
+.hero-xls{background:rgba(255,255,255,.94);color:#2a5d94}
+
+/* ---- lebar >= 600px: layar lipat / tablet / desktop ---- */
+@media (min-width:600px){
+  /* header: bilah status transparan di atas wallpaper */
+  .top{position:relative;top:auto;left:auto;bottom:auto;width:auto;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:none;color:#0f1b2d;padding:calc(14px + var(--safe-t)) calc(var(--dock) + 28px) 4px 28px;z-index:30}
+  .top::before,.top::after{display:none}
+  .top-in{max-width:none;height:auto;flex-direction:row;align-items:center;gap:16px;padding:0}
+  .brand{padding:0}
+  .brand img{width:34px;filter:none}
+  .brand h1{font-size:17px;font-weight:700;color:#0f1b2d}
+  .brand small{color:#344156}
+  .net{margin:0 0 0 auto;padding:7px 14px;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#27323f;justify-content:flex-start}
+  .side{display:flex;flex-direction:row;flex:1;justify-content:center;overflow:visible;padding:0;min-width:0}
+
+  /* dock kaca vertikal di kanan */
+  .tabs{position:fixed;left:auto;right:14px;bottom:auto;top:calc(50% - 40px);transform:translateY(-50%);width:92px;margin:0;flex-direction:column;align-items:stretch;gap:6px;padding:12px 6px;border-radius:36px;background:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:.5px solid rgba(255,255,255,.75);box-shadow:0 18px 40px -16px rgba(30,40,60,.5);z-index:40}
+  .tabs::before{display:none}
+  .tab{flex:none;width:100%;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:5px 0;border-radius:20px;background:none;color:#1d2733;font-size:10.5px;white-space:nowrap;font-weight:600}
+  .tab:hover{background:none;color:#1d2733}
+  .tab:hover svg{transform:translateY(-2px)}
+  .tab svg{width:54px;height:54px;padding:14px;border-radius:16px;color:#fff;stroke-width:2.2;background:var(--g);box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 6px 12px -7px rgba(0,0,0,.5);transition:transform .16s ease,box-shadow .16s ease}
+  .tab[data-v=laporan]{--g:linear-gradient(160deg,#58aaff,#0a63d6)}
+  .tab[data-v=tim]{--g:linear-gradient(160deg,#62df83,#1fa64a)}
+  .tab[data-v=catatan]{--g:linear-gradient(170deg,#ffdb5c,#f4a21f)}
+  .tab[aria-selected=true]{background:none;color:#0a1f40;font-weight:700}
+  .tab[aria-selected=true] svg{color:#fff;box-shadow:0 0 0 3px #fff,0 9px 18px -7px rgba(0,0,0,.5)}
+  .tab[aria-selected=true]::before{display:none}
+
+  /* tombol bulat kaca pojok kanan bawah */
+  .side-q{position:fixed;right:14px;bottom:calc(20px + var(--safe-b));display:flex;flex-direction:row;gap:10px;z-index:40}
+  .sq,.sq.in,.sq.out{display:flex;align-items:center;width:54px;height:54px;padding:0;border-radius:50%;font-size:0;gap:0;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:.5px solid rgba(255,255,255,.85);box-shadow:0 10px 24px -10px rgba(30,40,60,.5);justify-content:center}
+  .sq.in{color:#1a9a58}.sq.out{color:#e0352b}
+  .sq svg,.sq.in svg,.sq.out svg{width:22px;height:22px;color:inherit;stroke-width:3}
+  .sq:hover{background:rgba(255,255,255,.9)}
+  #view-catatan .acts{display:none}
+  #view-catatan>.filters{margin:0 0 16px}
+
+  /* isi halaman */
+  .app{max-width:none;margin:0;padding:6px calc(var(--dock) + 28px) 96px 28px}
+  .pagehead{display:flex;margin:8px 2px 18px}
+  .pagehead h2{font-size:34px;font-weight:700;letter-spacing:-.03em}
+  .pagehead p{font-size:15px}
+  .toast{bottom:28px}
+
+  /* widget ringkasan: saldo (biru), pemasukan (hijau), pengeluaran (merah muda) */
+  .hwrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+  .hwrap>.hero{grid-column:1/-1;display:flex;flex-direction:column;padding:24px 28px}
+  .hero-split.hs-m{display:none}
+  .hero-foot{display:block;margin-top:auto;padding-top:16px}
+  .kpi{display:flex;flex-direction:column;gap:6px;border:0;border-radius:30px;padding:20px 24px;min-width:0;color:#fff;box-shadow:0 14px 30px -18px rgba(30,40,60,.6)}
+  .kpi.in{background:linear-gradient(160deg,#3dcf6b 0%,#1f9d4a 100%)}
+  .kpi.out{background:linear-gradient(160deg,#ff5f7e 0%,#dc2f55 100%)}
+  .kpi-h{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14.5px;color:#fff}
+  .kpi-h .ico{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+  .kpi-h .ico svg{width:17px;height:17px}
+  .kpi.in .ico,.kpi.out .ico{background:rgba(255,255,255,.26);color:#fff}
+  .kpi .v,.kpi.in .v,.kpi.out .v{font:700 clamp(24px,2.2vw,32px)/1.1 var(--display);letter-spacing:-.025em;white-space:nowrap;margin-top:8px;color:#fff}
+  .hwrap.xl .kpi .v{font-size:clamp(19px,1.7vw,25px)}
+  .kpi-sub{display:none}
+}
+@media (min-width:900px){
+  /* pil gelap ala "pulau" untuk jadwal berikutnya */
+  .side-card{display:flex;align-items:center;gap:2px 12px;width:auto;max-width:min(560px,100%);padding:9px 20px;border-radius:999px;background:#0c0d10;border:0;color:#fff;white-space:nowrap;overflow:hidden;box-shadow:0 12px 26px -12px rgba(0,0,0,.6)}
+  .side-card:hover{background:#1a1c22;filter:none}
+  .side-card .sl{display:flex;align-items:center;gap:7px;margin:0;font-size:12px;font-weight:600;color:#aab3c2;text-transform:none;letter-spacing:0}
+  .side-card .sn{margin:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700;color:#fff}
+  .side-card .s3,.side-card .sm{margin:0;font-size:12.5px;color:#aab3c2}
+  .side-card .s3.ok{color:#5eead4}.side-card .s3.wr{color:#ffd166}
+}
+@media (max-width:899px){.side-card{display:none}}
+@media (min-width:1100px){
+  .top{background:transparent;border:0;padding:calc(14px + var(--safe-t)) calc(var(--dock) + 28px) 4px 28px}
+  .top-in{gap:16px}
+  .app{padding:6px calc(var(--dock) + 36px) 96px 32px}
+}
+@media (min-width:1300px){
+  .hwrap{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr))}
+  .hwrap>.hero{grid-column:auto}
+}
+@media (prefers-reduced-motion:reduce){.tab svg{transition:none}.tab:hover svg{transform:none}}
 </style>
 </head>
 <body>
@@ -798,7 +1064,7 @@ body{background:var(--paper);font-variant-numeric:tabular-nums}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h3"/></svg>Catatan Saya</button>
     </nav>
     <div class="side" id="side">
-      <div class="side-q"><button type="button" class="sq in" data-act="add" data-t="pemasukan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Pemasukan</button><button type="button" class="sq out" data-act="add" data-t="pengeluaran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg>Pengeluaran</button></div>
+      <div class="side-q"><button type="button" class="sq in" data-act="add" data-t="pemasukan" title="Catat pemasukan" aria-label="Catat pemasukan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Pemasukan</button><button type="button" class="sq out" data-act="add" data-t="pengeluaran" title="Catat pengeluaran" aria-label="Catat pengeluaran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg>Pengeluaran</button></div>
       <button type="button" class="side-card" id="sideNext" data-act="gotim"></button>
     </div>
     <div class="net" id="net"><i></i><span>Terhubung</span></div>
@@ -1586,7 +1852,7 @@ function renderCatatan(){
 
 /* widget sidebar desktop: ringkasan hari ini + tim main berikutnya */
 function renderSide(){
-  if(!matchMedia("(min-width:1100px)").matches)return;
+  if(!matchMedia("(min-width:900px)").matches)return;
   const T=todayStr();if(S.tdKey!==T)startToday();
   const el2=$("#sideNext");
   const need=["tdPemasukan","tdMinuman","tdBooking","pengeluaran","pelunasan","mPemasukan","mPengeluaran","member","batal"];
