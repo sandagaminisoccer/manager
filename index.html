@@ -1896,23 +1896,23 @@ async function exportExcel(){
     const pc=(v,t)=>t>0?v/t:0;
     const sumRows=[...banner(18),[],
       [{v:"PEMASUKAN",s:hG},{v:"Jumlah (Rp)",s:hGr},{v:"Porsi",s:hGr}],
-      ...[["Uang lapangan",P.lap],["DP booking",P.dp],["Pelunasan member",P.mem],["Penjualan minuman",P.min],["Pemasukan manajer",P.mgr]].map(([l,v])=>[{v:l,s:sLbl},{v,s:sNum},{v:pc(v,P.masuk),s:sPct}]),
-      [{v:"Total pemasukan",s:tG},{v:P.masuk,s:tGn},{v:"",s:tGb}],
+      ...[["Uang lapangan",P.lap],["DP booking",P.dp],["Pelunasan member",P.mem],["Penjualan minuman",P.min],["Pemasukan manajer",P.mgr]].map(([l,v],i)=>[{v:l,s:sLbl},{v,s:sNum},{f:`IF($B$11>0,B${6+i}/$B$11,0)`,v:pc(v,P.masuk),s:sPct}]),
+      [{v:"Total pemasukan",s:tG},{f:"SUM(B6:B10)",v:P.masuk,s:tGn},{v:"",s:tGb}],
       [{v:"Tunai",s:sNote},{v:P.tunai,s:sNoteN}],
       [{v:"QRIS / Transfer",s:sNote},{v:P.non,s:sNoteN}],
       [],
       [{v:"PENGELUARAN",s:hR},{v:"Jumlah (Rp)",s:hRr},{v:"Porsi",s:hRr}],
-      ...[["Pengeluaran admin",P.adm],["Pengeluaran manajer",P.mout]].map(([l,v])=>[{v:l,s:sLbl},{v,s:sNum},{v:pc(v,P.keluar),s:sPct}]),
-      [{v:"Total pengeluaran",s:tR},{v:P.keluar,s:tRn},{v:"",s:tRb}],
+      ...[["Pengeluaran admin",P.adm],["Pengeluaran manajer",P.mout]].map(([l,v],i)=>[{v:l,s:sLbl},{v,s:sNum},{f:`IF($B$18>0,B${16+i}/$B$18,0)`,v:pc(v,P.keluar),s:sPct}]),
+      [{v:"Total pengeluaran",s:tR},{f:"SUM(B16:B17)",v:P.keluar,s:tRn},{v:"",s:tRb}],
       []];
     const sbg=P.saldo<0?RED:P.saldo>0?GRN:NAVY;
-    sumRows.push([{v:"SALDO BERSIH",s:st({fill:sbg,c:"FFFFFF",b:1,sz:13,indent:1})},{v:P.saldo,s:st({fill:sbg,c:"FFFFFF",b:1,sz:13,fmt:"#,##0;-#,##0"})},{v:"",s:st({fill:sbg})}]);
+    sumRows.push([{v:"SALDO BERSIH",s:st({fill:sbg,c:"FFFFFF",b:1,sz:13,indent:1})},{f:"B11-B18",v:P.saldo,s:st({fill:sbg,c:"FFFFFF",b:1,sz:13,fmt:"#,##0;-#,##0"})},{v:"",s:st({fill:sbg})}]);
     const sumHt={...BAN_HT,[sumRows.length-1]:24};
     sumRows.push([]);
     const cmpRow=sumRows.length+2;   /* nomor baris Excel untuk "Pemasukan" di tabel perbandingan */
     sumRows.push([{v:"PERBANDINGAN (untuk grafik)",s:st({fill:NAVY,c:"FFFFFF",b:1,bd:1,indent:1})},{v:"Jumlah (Rp)",s:st({fill:NAVY,c:"FFFFFF",b:1,bd:1,h:"right"})},{v:"",s:st({fill:NAVY,bd:1})}]);
-    sumRows.push([{v:"Pemasukan",s:st({bd:1,indent:1,c:GRN,b:1})},{v:P.masuk,s:sNum},{v:"",s:st({bd:1})}]);
-    sumRows.push([{v:"Pengeluaran",s:st({bd:1,indent:1,c:RED,b:1})},{v:P.keluar,s:sNum},{v:"",s:st({bd:1})}]);
+    sumRows.push([{v:"Pemasukan",s:st({bd:1,indent:1,c:GRN,b:1})},{f:"B11",v:P.masuk,s:sNum},{v:"",s:st({bd:1})}]);
+    sumRows.push([{v:"Pengeluaran",s:st({bd:1,indent:1,c:RED,b:1})},{f:"B18",v:P.keluar,s:sNum},{v:"",s:st({bd:1})}]);
 
     /* 2. Rincian: pemasukan = hijau, pengeluaran = merah */
     const dates=(harian?[S.date]:Object.keys(D)).filter(d=>D[d]).sort();
