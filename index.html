@@ -185,6 +185,9 @@ table.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
 .slot.now{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,174,42,.25),var(--shadow-s)}
 .slot.batal{opacity:.6}
 .slot.batal .slot-name{text-decoration:line-through}
+.slot.batal{opacity:1}
+.slot.batal .slot-time,.slot.batal .slot-name,.slot.batal .slot-extra{opacity:.6}
+.cx-reason{margin-top:8px;padding:7px 10px;border-radius:10px;background:var(--out-soft);color:var(--out);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
 .slot-time{border-right:1px solid var(--line);padding-right:10px;text-align:left}
 .slot-time b{display:block;font:800 26px/1 var(--display);color:var(--navy-800);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .slot-time span{display:block;font:600 13px/1.4 var(--display);color:var(--muted);white-space:nowrap;margin-top:3px}
@@ -223,6 +226,9 @@ table.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
 .mrow:hover{background:#f5f8fc}
 .mrow.batal{opacity:.65}
 .mrow.batal .mn{text-decoration:line-through}
+.mrow.batal{opacity:1}
+.mrow.batal .mt,.mrow.batal .mn,.mrow.batal .ms{opacity:.65}
+.mrow .cx-reason{margin-top:5px;padding:4px 8px;font-size:12px}
 .mt{font:800 16px/1.1 var(--display);color:var(--navy-800);font-variant-numeric:tabular-nums;border-right:1px solid var(--line);padding-right:8px}
 .mt small{display:block;font:600 11.5px/1.3 var(--display);color:var(--muted);margin-top:3px;white-space:nowrap}
 .mn{font-weight:700;font-size:14.5px;overflow-wrap:anywhere}
@@ -1669,14 +1675,20 @@ function hargaLap(tgl,jam,status){
   return h;
 }
 
+/* pembatalan: kunci tanggal|nama|jam -> alasan ("" untuk data lama tanpa alasan) */
+function batalMap(src){
+  const m=new Map();
+  for(const x of Object.values(src||{}))if(x&&x.aktif!==false)m.set(x.tanggal+"|"+nm(x.nama)+"|"+String(x.jam||"").substring(0,5),String(x.alasan||"").trim());
+  return m;
+}
 function buildTim(date,src=S.d){
   const hari=HARI[parseD(date).getDay()];
-  const batal=new Set(Object.values(src.batal||{}).filter(x=>x&&x.aktif!==false&&x.tanggal===date).map(x=>nm(x.nama)+"|"+String(x.jam||"").substring(0,5)));
+  const batal=batalMap(src.batal);
   let rows=[];
   for(const b of Object.values(src.timBooking||{})){
     if(!b||!b.tgl)continue;const[d,j]=String(b.tgl).split("T");if(d!==date)continue;
     const jam=(j||"").substring(0,5),nama=String(b.nama||"").trim();
-    rows.push({jam,nama,tipe:(b.sparringKey||b.sparringOpponent)?"sparing":"booking",opp:b.sparringOpponent===true,spar:b.sparringKey||"",status:/^member$/i.test(String(b.status||"").trim())?"Member":"Non-Member",dp:Number(b.dp||0),tglDp:b.tglDp||"",tot:0,disk:Math.max(0,Number(b.diskonManualTersimpan||0)),extra:[],batal:batal.has(nm(nama)+"|"+jam)});
+    rows.push({jam,nama,tipe:(b.sparringKey||b.sparringOpponent)?"sparing":"booking",opp:b.sparringOpponent===true,spar:b.sparringKey||"",status:/^member$/i.test(String(b.status||"").trim())?"Member":"Non-Member",dp:Number(b.dp||0),tglDp:b.tglDp||"",tot:0,disk:Math.max(0,Number(b.diskonManualTersimpan||0)),extra:[],batal:b.batal===true||batal.has(date+"|"+nm(nama)+"|"+jam),alasan:String(b.alasanBatal||"").trim()||batal.get(date+"|"+nm(nama)+"|"+jam)||""});
   }
   for(const m of Object.values(src.member||{})){
     if(!m)continue;const nama=String(m.nama||"").trim();
@@ -1684,7 +1696,7 @@ function buildTim(date,src=S.d){
     const jam=String(m.jam||"").substring(0,5);
     const ex=rows.find(r=>r.jam===jam&&nm(r.nama)===nm(nama));
     if(ex){ex.status="Member";ex.extra=extraTeams(m.timTambahan,nama);continue}
-    rows.push({jam,nama,tipe:"member",opp:false,spar:"",status:"Member",dp:0,tglDp:"",tot:0,disk:0,extra:extraTeams(m.timTambahan,nama),batal:batal.has(nm(nama)+"|"+jam)});
+    rows.push({jam,nama,tipe:"member",opp:false,spar:"",status:"Member",dp:0,tglDp:"",tot:0,disk:0,extra:extraTeams(m.timTambahan,nama),batal:batal.has(date+"|"+nm(nama)+"|"+jam),alasan:batal.get(date+"|"+nm(nama)+"|"+jam)||""});
   }
   rows.forEach(r=>{r.tot=hargaLap(date,r.jam,r.status)});
   rows.sort((a,b)=>slotMin(a.jam)-slotMin(b.jam)||(a.opp-b.opp)||a.nama.localeCompare(b.nama));
@@ -1692,14 +1704,14 @@ function buildTim(date,src=S.d){
   const out=[];
   for(const r of rows){
     const pair=r.spar?out.find(o=>o.spar===r.spar&&o.jam===r.jam&&o.tipe==="sparing"&&o!==r):null;
-    if(pair){pair.nama2=r.nama;pair.dp+=r.dp;pair.tot+=r.tot;pair.disk+=r.disk;continue}
+    if(pair){pair.nama2=r.nama;pair.dp+=r.dp;pair.tot+=r.tot;pair.disk+=r.disk;if(!pair.alasan)pair.alasan=r.alasan;continue}
     out.push({...r,n:1,idx:SLOTS.indexOf(r.jam)});
   }
   /* jam berurutan untuk tim yang sama → satu kartu */
   const merged=[];
   for(const r of out){
     const p=merged.find(m=>m.idx>=0&&r.idx>=0&&m.idx+m.n===r.idx&&nm(m.nama)===nm(r.nama)&&m.tipe===r.tipe&&m.batal===r.batal&&nm(m.nama2)===nm(r.nama2));
-    if(p){p.n++;p.dp+=r.dp;p.tot+=r.tot;continue}
+    if(p){p.n++;p.dp+=r.dp;p.tot+=r.tot;if(!p.alasan)p.alasan=r.alasan;continue}
     merged.push(r);
   }
   return merged;
@@ -1777,7 +1789,7 @@ function renderTimBulan(){
       const names=r.nama2?`${esc(r.nama)} vs ${esc(r.nama2)}`:esc(r.nama);
       const tipe=r.tipe==="sparing"?"Sparing":r.status;
       const sisa=c&&st.k==="belum"&&c.sisa>0?`<small class="mr-s">Sisa ${rp(c.sisa)}</small>`:"";
-      h+=`<div class="mrow${r.batal?" batal":""}" role="button" tabindex="0" data-act="timday" data-d="${date}"><div class="mt">${jamFmt(r.jam)}<small>s/d ${endLbl}</small></div><div><div class="mn">${names}</div><div class="ms">${r.n} jam · ${esc(tipe)}</div></div><div class="mr"><span class="chip ${st.cls}">${st.label}</span>${sisa}</div></div>`;
+      h+=`<div class="mrow${r.batal?" batal":""}" role="button" tabindex="0" data-act="timday" data-d="${date}"><div class="mt">${jamFmt(r.jam)}<small>s/d ${endLbl}</small></div><div><div class="mn">${names}</div><div class="ms">${r.n} jam · ${esc(tipe)}</div>${r.batal&&r.alasan?`<div class="cx-reason">Alasan: <b>${esc(r.alasan)}</b></div>`:""}</div><div class="mr"><span class="chip ${st.cls}">${st.label}</span>${sisa}</div></div>`;
     }
     h+=`</div>`;
   }
@@ -1822,7 +1834,7 @@ function renderTim(){
       if(c.total>0&&c.bayar>0&&!lunas)rows_+=`<div class="bar"><i style="width:${pct}%"></i></div><div class="r sisa${lunas?" ok":""}"><span>Sisa pelunasan</span><b>${rp(c.sisa)}</b></div>`;
       payHtml=`<div class="pay">${rows_}</div>`;
     }
-    h+=`<div class="slot${live?" now":""}${r.batal?" batal":""}"><div class="slot-time"><b>${jamFmt(r.jam)}</b><span>s/d ${endLbl}</span><small>${r.n} jam</small></div><div><div class="slot-name">${names}</div>${r.extra.length?`<div class="slot-extra">Bersama: ${esc(r.extra.join(", "))}</div>`:""}<div class="chips">${chips}</div></div>${payHtml}</div>`;
+    h+=`<div class="slot${live?" now":""}${r.batal?" batal":""}"><div class="slot-time"><b>${jamFmt(r.jam)}</b><span>s/d ${endLbl}</span><small>${r.n} jam</small></div><div><div class="slot-name">${names}</div>${r.extra.length?`<div class="slot-extra">Bersama: ${esc(r.extra.join(", "))}</div>`:""}<div class="chips">${chips}</div>${r.batal&&r.alasan?`<div class="cx-reason">Alasan batal: <b>${esc(r.alasan)}</b></div>`:""}</div>${payHtml}</div>`;
   }
   $("#timBody").innerHTML=h;
 }
@@ -2249,11 +2261,11 @@ function chartDaily(n,dates,masuk,keluar){
 function buildTimExport(lo,hi){
   const hv=h=>h<7?h+24:h;
   const rows=[];
-  const mk=(d,jam,nama,tipe,o={})=>({d,jam,nama,tipe,spar:!!o.spar,sk:o.sk||"",dp:o.dp||0,mDp:o.mDp||"",mets:[],n:1,lawan:"",extra:!!o.extra,batal:false});
+  const mk=(d,jam,nama,tipe,o={})=>({d,jam,nama,tipe,spar:!!o.spar,sk:o.sk||"",dp:o.dp||0,mDp:o.mDp||"",mets:[],n:1,lawan:"",extra:!!o.extra,batal:!!o.batal,alasan:o.alasan||""});
   for(const b of Object.values(S.d.booking||{})){
     if(!b||!b.tgl)continue;const[d,j]=String(b.tgl).split("T");if(d<lo||d>hi)continue;
     const dp=Number(b.dp||0);
-    rows.push(mk(d,(j||"").substring(0,5),String(b.nama||"").trim(),/^member$/i.test(String(b.status||"").trim())?"Member":"Non-Member",{spar:!!(b.sparringKey||b.sparringOpponent),sk:b.sparringKey||"",dp,mDp:dp>0?(b.metode||"Cash"):""}));
+    rows.push(mk(d,(j||"").substring(0,5),String(b.nama||"").trim(),/^member$/i.test(String(b.status||"").trim())?"Member":"Non-Member",{batal:b.batal===true,alasan:String(b.alasanBatal||"").trim(),spar:!!(b.sparringKey||b.sparringOpponent),sk:b.sparringKey||"",dp,mDp:dp>0?(b.metode||"Cash"):""}));
   }
   /* member mingguan: tampil di tiap tanggal yang cocok harinya */
   const dates=[];for(let t=Date.UTC(+lo.slice(0,4),+lo.slice(5,7)-1,+lo.slice(8,10)),e=Date.UTC(+hi.slice(0,4),+hi.slice(5,7)-1,+hi.slice(8,10));t<=e;t+=864e5)dates.push(new Date(t).toISOString().slice(0,10));
@@ -2268,8 +2280,8 @@ function buildTimExport(lo,hi){
       for(const t of extraTeams(m.timTambahan,nama))if(!rows.find(r=>r.d===d&&r.jam===jam&&nm(r.nama)===nm(t)))rows.push(mk(d,jam,t,"Member",{extra:true}));
     }
   }
-  const bt=new Set(Object.values(S.d.batal||{}).filter(x=>x&&x.aktif!==false&&x.tanggal>=lo&&x.tanggal<=hi).map(x=>x.tanggal+"|"+nm(x.nama)+"|"+String(x.jam||"").substring(0,5)));
-  rows.forEach(r=>{r.batal=bt.has(r.d+"|"+nm(r.nama)+"|"+r.jam)});
+  const bt=batalMap(S.d.batal);
+  rows.forEach(r=>{const k=r.d+"|"+nm(r.nama)+"|"+r.jam;r.batal=r.batal||bt.has(k);r.alasan=r.batal?(r.alasan||bt.get(k)||""):""});
   /* lawan sparing: tim lain dengan sparringKey yang sama di jam yang sama */
   rows.forEach(r=>{if(r.sk){const o=rows.find(x=>x!==r&&x.sk===r.sk&&x.d===r.d&&x.jam===r.jam);if(o)r.lawan=o.nama}});
   /* metode pelunasan dari catatan pemasukan (cocok tanggal + nama tim + jam) */
@@ -2302,7 +2314,7 @@ function buildTimExport(lo,hi){
   for(const r of rows){
     const i=SLOTS.indexOf(r.jam),p=out[out.length-1];
     if(p&&p.d===r.d&&nm(p.nama)===nm(r.nama)&&p.tipe===r.tipe&&p.spar===r.spar&&p.batal===r.batal&&i>=0&&SLOTS.indexOf(p.jam)+p.n===i){
-      p.n++;p.dp+=r.dp;if(r.mDp&&!p.mDp)p.mDp=r.mDp;p.mets.push(...r.mets);if(!p.lawan&&r.lawan)p.lawan=r.lawan;continue;
+      p.n++;p.dp+=r.dp;if(r.mDp&&!p.mDp)p.mDp=r.mDp;p.mets.push(...r.mets);if(!p.lawan&&r.lawan)p.lawan=r.lawan;if(!p.alasan)p.alasan=r.alasan;continue;
     }
     out.push({...r,idx:i});
   }
@@ -2389,8 +2401,8 @@ async function exportExcel(){
     /* 4. Tim Main: daftar tim yang main + status DP, sparing, metode pembayaran */
     const timL=buildTimExport(harian?S.date:ra,harian?S.date:rb);
     const tC=st({bd:1,h:"center"}),tL=st({bd:1,indent:1}),tLb=st({bd:1,indent:1,b:1}),tD=st({bd:1,fmt:"dd/mm/yyyy",h:"center"}),tM=st({bd:1,fmt:"#,##0"}),
-      tYa=st({bd:1,h:"center",b:1,c:GRN,fill:GRN_BG}),tTd=st({bd:1,h:"center",c:MUT}),tSp=st({bd:1,h:"center",b:1,c:"7A5200",fill:"FFF1CC"}),tCx=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG});
-    const tim=[...banner(11,"JADWAL TIM MAIN"),[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Jam",s:hN},{v:"Nama Tim",s:hNl},{v:"Lawan Sparing",s:hNl},{v:"Tipe",s:hN},{v:"DP",s:hN},{v:"Nominal DP (Rp)",s:hIn},{v:"Sparing",s:hN},{v:"Metode Pembayaran",s:hN},{v:"Catatan",s:hN}]];
+      tYa=st({bd:1,h:"center",b:1,c:GRN,fill:GRN_BG}),tTd=st({bd:1,h:"center",c:MUT}),tSp=st({bd:1,h:"center",b:1,c:"7A5200",fill:"FFF1CC"}),tCx=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG}),tWrap=st({bd:1,indent:1,wrap:1});
+    const tim=[...banner(12,"JADWAL TIM MAIN"),[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Jam",s:hN},{v:"Nama Tim",s:hNl},{v:"Lawan Sparing",s:hNl},{v:"Tipe",s:hN},{v:"DP",s:hN},{v:"Nominal DP (Rp)",s:hIn},{v:"Sparing",s:hN},{v:"Metode Pembayaran",s:hN},{v:"Catatan",s:hN},{v:"Alasan Batal",s:hNl}]];
     let nTim=0,nDpY=0,nSpr=0,sumDp=0;
     for(const r of timL){
       const ya=r.dp>0,met=[...new Set([r.mDp,...r.mets].filter(Boolean))].join(" + ");
@@ -2398,11 +2410,13 @@ async function exportExcel(){
       if(!r.batal){nTim++;if(ya){nDpY++;sumDp+=r.dp}if(r.spar)nSpr++}
       tim.push([{v:serial(r.d),s:tD},{v:HARI[parseD(r.d).getDay()],s:tC},{v:jamTxt,s:tC},{v:r.nama,s:tLb},{v:r.lawan||"",s:tL},{v:r.tipe,s:tC},
         {v:ya?"Ya":"Tidak",s:ya?tYa:tTd},{v:ya?r.dp:"",s:tM},{v:r.spar?"Sparing":"Tidak",s:r.spar?tSp:tTd},
-        {v:met||(r.batal?"-":"Belum ada pembayaran"),s:tC},{v:r.batal?"Dibatalkan":(r.extra?"Tim tambahan member":""),s:r.batal?tCx:tC}]);
+        {v:met||(r.batal?"-":"Belum ada pembayaran"),s:tC},{v:r.batal?"Dibatalkan":(r.extra?"Tim tambahan member":""),s:r.batal?tCx:tC},{v:r.batal?(r.alasan||"-"):"",s:tWrap}]);
     }
     const lastTim=tim.length;
-    tim.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:`${nTim} tim main · ${nDpY} pakai DP · ${nSpr} sparing`,s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},lastTim>=5?{f:`SUBTOTAL(109,H5:H${lastTim})`,v:sumDp,s:tGn}:{v:sumDp,s:tGn},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb}]);
+    tim.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:`${nTim} tim main · ${nDpY} pakai DP · ${nSpr} sparing`,s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},lastTim>=5?{f:`SUBTOTAL(109,H5:H${lastTim})`,v:sumDp,s:tGn}:{v:sumDp,s:tGn},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb}]);
     const timHt={...BAN_HT,3:26,[tim.length-1]:24};
+    /* baris diperbesar kalau alasan batal panjang */
+    timL.forEach((r,i)=>{if(r.batal&&r.alasan.length>32)timHt[i+4]=Math.ceil(r.alasan.length/30)*16+4});
 
     /* 5-6. Rincian Lapangan & Rincian Minuman, masing-masing dipisah Cash dan Transfer */
     const sSec=c=>st({fill:c,c:"FFFFFF",b:1,sz:12,indent:1}),sSecB=c=>st({fill:c}),sPcs=st({bd:1,fmt:"#,##0",h:"center"}),sNone=st({i:1,c:MUT,indent:1});
@@ -2460,7 +2474,7 @@ async function exportExcel(){
       ["Lapangan",splitSheet(["Lapangan","DP booking","Member"],false)],
       ["Minuman",splitSheet(["Minuman"],true)],
       ["Per Hari",sheetXml(per,{widths:[16,14,18,18,18],ht:perHt,freeze:4,drawing:!!logo})],
-      ["Tim Main",sheetXml(tim,{widths:[13,11,20,28,timL.some(r=>r.lawan)?24:16,13,8,16,11,24,timL.some(r=>r.batal||r.extra)?20:14],ht:timHt,freeze:4,filter:`A4:K${lastTim}`,land:true,drawing:!!logo})]
+      ["Tim Main",sheetXml(tim,{widths:[13,11,20,28,timL.some(r=>r.lawan)?24:16,13,8,16,11,24,timL.some(r=>r.batal||r.extra)?20:14,timL.some(r=>r.alasan)?36:16],ht:timHt,freeze:4,filter:`A4:L${lastTim}`,land:true,drawing:!!logo})]
     ];
     const hasDr=[true,!!logo,!!logo,!!logo,!!logo,!!logo];
     const files=[
