@@ -751,6 +751,15 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
   .hs::after{display:none}
   .empty.e-ill .ill{width:130px}
 }
+/* rentang tanggal Kustom: aman di iPhone (input date punya lebar bawaan yang besar) */
+.range-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+@media (max-width:480px){.range-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.range-row label span{font-size:11px;letter-spacing:.03em;white-space:nowrap}}
+.range-row label{display:block;min-width:0}
+.range-row input[type=date]{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:center;padding:10px 6px;font-size:15px;line-height:1.2;height:46px}
+.range-row input[type=date]::-webkit-date-and-time-value{text-align:center;min-width:0}
+.range-row input[type=date]::-webkit-calendar-picker-indicator{display:none}
+.range-sep{padding-bottom:12px}
+@media (max-width:420px){.range{padding:12px}.range-row input[type=date]{font-size:14.5px}}
 @media print{
   .top,.tabs,.ctl,.range,.acts,.foot-btns,.print-btn,.offline-bar,.toast,.sheet,.dlg{display:none!important}
   body,html{background:#fff}.app{padding:0;max-width:none}
