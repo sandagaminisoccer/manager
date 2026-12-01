@@ -1882,7 +1882,7 @@ async function exportExcel(){
     const NAVY="0A1F40",GOLD="E8AE2A",GRN="0E8A5F",RED="C4262F",GRN_BG="E3F5EC",RED_BG="FDEAEC",GRN_SF="F4FBF8",RED_SF="FFF6F7",MUT="62748C",LINE_BG="E8EEF7";
     const Y=mkStyles(),st=Y.st;
     const sBan=st({fill:NAVY,c:"FFFFFF"}),sTitle=st({fill:NAVY,c:"FFFFFF",b:1,sz:17,indent:7}),sSub=st({fill:NAVY,c:"C3D3EA",sz:11,indent:7}),sGold=st({fill:GOLD});
-    const banner=n=>{const f=s=>Array.from({length:n-1},()=>({v:"",s}));return[[{v:"LAPORAN KEUANGAN",s:sTitle},...f(sBan)],[{v:"Sandaga Minisoccer 1  ·  Periode: "+label,s:sSub},...f(sBan)],Array.from({length:n},()=>({v:"",s:sGold}))]};
+    const banner=(n,ttl)=>{const f=s=>Array.from({length:n-1},()=>({v:"",s}));return[[{v:ttl||"LAPORAN KEUANGAN",s:sTitle},...f(sBan)],[{v:"Sandaga Minisoccer 1  ·  Periode: "+label,s:sSub},...f(sBan)],Array.from({length:n},()=>({v:"",s:sGold}))]};
     const BAN_HT={0:34,1:22,2:4};
     const money="#,##0;[Red]-#,##0";
 
@@ -1894,7 +1894,7 @@ async function exportExcel(){
     const tR=st({fill:RED_BG,c:RED,b:1,bd:"total",indent:1}),tRn=st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}),tRb=st({fill:RED_BG,bd:"total"});
     const sNote=st({i:1,c:MUT,indent:3}),sNoteN=st({i:1,c:MUT,fmt:"#,##0"});
     const pc=(v,t)=>t>0?v/t:0;
-    const sumRows=[...banner(18),[],
+    const sumRows=[...banner(18,"LAPORAN KEUANGAN"),[],
       [{v:"PEMASUKAN",s:hG},{v:"Jumlah (Rp)",s:hGr},{v:"Porsi",s:hGr}],
       ...[["Uang lapangan",P.lap],["DP booking",P.dp],["Pelunasan member",P.mem],["Penjualan minuman",P.min],["Pemasukan manajer",P.mgr]].map(([l,v],i)=>[{v:l,s:sLbl},{v,s:sNum},{f:`IF($B$11>0,B${6+i}/$B$11,0)`,v:pc(v,P.masuk),s:sPct}]),
       [{v:"Total pemasukan",s:tG},{f:"SUM(B6:B10)",v:P.masuk,s:tGn},{v:"",s:tGb}],
@@ -1918,7 +1918,7 @@ async function exportExcel(){
     const dates=(harian?[S.date]:Object.keys(D)).filter(d=>D[d]).sort();
     const hN=st({fill:NAVY,c:"FFFFFF",b:1,bd:1,h:"center"}),hNl=st({fill:NAVY,c:"FFFFFF",b:1,bd:1,indent:1}),
       hIn=st({fill:GRN,c:"FFFFFF",b:1,bd:1,h:"center"}),hOut=st({fill:RED,c:"FFFFFF",b:1,bd:1,h:"center"});
-    const det=[...banner(7),[{v:"Tanggal",s:hN},{v:"Jenis",s:hN},{v:"Sumber",s:hN},{v:"Keterangan",s:hNl},{v:"Metode",s:hN},{v:"Masuk (Rp)",s:hIn},{v:"Keluar (Rp)",s:hOut}]];
+    const det=[...banner(7,"RINCIAN TRANSAKSI"),[{v:"Tanggal",s:hN},{v:"Jenis",s:hN},{v:"Sumber",s:hN},{v:"Keterangan",s:hNl},{v:"Metode",s:hN},{v:"Masuk (Rp)",s:hIn},{v:"Keluar (Rp)",s:hOut}]];
     const rowSt=(bg,col)=>({d:st({fill:bg,bd:1,fmt:"dd/mm/yyyy",h:"center"}),t:st({fill:bg,bd:1,c:col,b:1,indent:1}),x:st({fill:bg,bd:1,h:"center"}),k:st({fill:bg,bd:1,indent:1}),n:st({fill:bg,bd:1,c:col,b:1,fmt:"#,##0"}),e:st({fill:bg,bd:1})});
     const RI=rowSt(GRN_SF,GRN),RO=rowSt(RED_SF,RED);
     let nIn=0,nOut=0;
@@ -1940,7 +1940,7 @@ async function exportExcel(){
     /* 3. Per hari */
     const hP=[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Masuk (Rp)",s:hIn},{v:"Keluar (Rp)",s:hOut},{v:"Saldo (Rp)",s:hN}];
     const pd=st({bd:1,fmt:"dd/mm/yyyy",h:"center"}),ph=st({bd:1,h:"center",c:MUT}),pi=st({bd:1,fmt:"#,##0",c:GRN,b:1,fill:GRN_SF}),po=st({bd:1,fmt:"#,##0",c:RED,b:1,fill:RED_SF}),ps=st({bd:1,fmt:money,b:1});
-    const per=[...banner(5),hP];
+    const per=[...banner(5,"LAPORAN PER HARI"),hP];
     for(const d of dates){const t=totals(D[d]);if(!t.masuk&&!t.keluar)continue;per.push([{v:serial(d),s:pd},{v:HARI[parseD(d).getDay()],s:ph},{v:t.masuk,s:pi},{v:t.keluar,s:po},{v:t.saldo,s:ps}])}
     const pt=st({fill:LINE_BG,b:1,bd:"total",indent:1}),ptb=st({fill:LINE_BG,bd:"total"});
     per.push([{v:"TOTAL",s:pt},{v:"",s:ptb},{v:P.masuk,s:tGn},{v:P.keluar,s:tRn},{v:P.saldo,s:st({fill:LINE_BG,b:1,bd:"total",fmt:money})}]);
@@ -1951,7 +1951,7 @@ async function exportExcel(){
     const timL=buildTimExport(harian?S.date:ra,harian?S.date:rb);
     const tC=st({bd:1,h:"center"}),tL=st({bd:1,indent:1}),tLb=st({bd:1,indent:1,b:1}),tD=st({bd:1,fmt:"dd/mm/yyyy",h:"center"}),tM=st({bd:1,fmt:"#,##0"}),
       tYa=st({bd:1,h:"center",b:1,c:GRN,fill:GRN_BG}),tTd=st({bd:1,h:"center",c:MUT}),tSp=st({bd:1,h:"center",b:1,c:"7A5200",fill:"FFF1CC"}),tCx=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG});
-    const tim=[...banner(11),[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Jam",s:hN},{v:"Nama Tim",s:hNl},{v:"Lawan Sparing",s:hNl},{v:"Tipe",s:hN},{v:"DP",s:hN},{v:"Nominal DP (Rp)",s:hIn},{v:"Sparing",s:hN},{v:"Metode Pembayaran",s:hN},{v:"Catatan",s:hN}]];
+    const tim=[...banner(11,"JADWAL TIM MAIN"),[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Jam",s:hN},{v:"Nama Tim",s:hNl},{v:"Lawan Sparing",s:hNl},{v:"Tipe",s:hN},{v:"DP",s:hN},{v:"Nominal DP (Rp)",s:hIn},{v:"Sparing",s:hN},{v:"Metode Pembayaran",s:hN},{v:"Catatan",s:hN}]];
     let nTim=0,nDpY=0,nSpr=0,sumDp=0;
     for(const r of timL){
       const ya=r.dp>0,met=[...new Set([r.mDp,...r.mets].filter(Boolean))].join(" + ");
@@ -1968,7 +1968,7 @@ async function exportExcel(){
     /* 5-6. Rincian Lapangan & Rincian Minuman, masing-masing dipisah Cash dan Transfer */
     const sSec=c=>st({fill:c,c:"FFFFFF",b:1,sz:12,indent:1}),sSecB=c=>st({fill:c}),sPcs=st({bd:1,fmt:"#,##0",h:"center"}),sNone=st({i:1,c:MUT,indent:1});
     function splitSheet(tags,isMin){
-      const NC=5,rows=[...banner(NC)],ht={...BAN_HT};
+      const NC=5,rows=[...banner(NC,isMin?"RINCIAN PENJUALAN MINUMAN":"RINCIAN PEMASUKAN LAPANGAN")],ht={...BAN_HT};
       const hdr=isMin?[{v:"Tanggal",s:hN},{v:"Keterangan",s:hNl},{v:"Pcs",s:hN},{v:"Metode",s:hN},{v:"Jumlah (Rp)",s:hIn}]:[{v:"Tanggal",s:hN},{v:"Sumber",s:hN},{v:"Keterangan",s:hNl},{v:"Metode",s:hN},{v:"Jumlah (Rp)",s:hIn}];
       const tot={c:0,n:0},cnt={c:0,n:0},pcsT={c:0,n:0};
       for(const[label,col,k]of[["TUNAI / CASH",NAVY,"c"],["TRANSFER / QRIS","1D5099","n"]]){
@@ -1997,7 +1997,7 @@ async function exportExcel(){
         ?[{v:gl,s:tG},{v:"",s:tGb},{v:pcsT.c+pcsT.n,s:st({fill:GRN_BG,c:GRN,b:1,bd:"total",fmt:"#,##0",h:"center"})},{v:"",s:tGb},{v:tot.c+tot.n,s:tGn}]
         :[{v:gl,s:tG},{v:"",s:tGb},{v:"",s:tGb},{v:"",s:tGb},{v:tot.c+tot.n,s:tGn}]);
       ht[rows.length-1]=26;
-      return sheetXml(rows,{widths:isMin?[13,52,10,20,18]:[13,17,52,20,18],ht,land:true,drawing:!!logo});
+      return sheetXml(rows,{widths:isMin?[13,52,10,20,18]:[13,17,52,20,18],ht,freeze:3,land:true,drawing:!!logo});
     }
 
     const nDay=per.length-5;
@@ -2011,7 +2011,7 @@ async function exportExcel(){
       charts.push({c1:4,o1:0,r1:14,c2:17,o2:50,r2:25,xml:chartDaily(nDay,dd,mm,kk)});
     }
     const sheets=[
-      ["Ringkasan",sheetXml(sumRows,{widths:[36,20,10],ht:sumHt,drawing:true})],
+      ["Ringkasan",sheetXml(sumRows,{widths:[36,20,10],ht:sumHt,freeze:3,drawing:true})],
       ["Rincian",sheetXml(det,{widths:[13,17,13,52,18,16,16],ht:detHt,freeze:4,filter:`A4:G${lastData}`,land:true,drawing:!!logo})],
       ["Lapangan",splitSheet(["Lapangan","DP booking","Member"],false)],
       ["Minuman",splitSheet(["Minuman"],true)],
