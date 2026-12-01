@@ -609,6 +609,148 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
   #timBody>.mgrp.r1>.mrow:last-child{grid-column:span 6}
   #timBody>.mgrp.r2>.mrow:last-child,#timBody>.mgrp.r2>.mrow:nth-last-child(2){grid-column:span 3}
 }
+
+/* ======================================================================
+   TAMPILAN DESKTOP PREMIUM (>=1100px) — Laporan bergaya ilustrasi
+   HP (<760px) & tablet tidak terpengaruh. Data/Firebase tidak diubah.
+   ====================================================================== */
+.hi,.ic,.trow,.h-cal,.hero svg.ball,.ill,.hs .ico svg.dk{display:none}
+.hl{font-weight:inherit}
+@media screen and (min-width:1100px){
+  html{background:#eaf1fb}
+  body{background:radial-gradient(1200px 520px at 85% -120px,#d2e3fb,transparent 70%),linear-gradient(180deg,#eaf1fb,#f3f7fd 50%,#edf2fa);background-repeat:no-repeat}
+
+  /* ---- header ---- */
+  .top{background:linear-gradient(100deg,#051836 0%,#092b62 40%,#0b3b82 72%,#0f4ca4 100%);padding-top:12px;padding-bottom:12px}
+  .top::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 46%,rgba(120,175,255,.13) 46%,rgba(120,175,255,.13) 59%,transparent 59%),linear-gradient(112deg,transparent 67%,rgba(120,175,255,.10) 67%,rgba(120,175,255,.10) 75%,transparent 75%)}
+  .top-in{position:relative;z-index:1}
+  .brand img{width:50px}
+  .brand h1{font-size:22px}
+  .brand small{font-size:13px}
+  .tabs{gap:8px}
+  .tab{padding:11px 22px;border-radius:999px;font-weight:700;font-size:15px;color:#c9d8f0;gap:10px;transition:background .15s}
+  .tab svg{width:22px;height:22px}
+  .tab:hover{background:rgba(255,255,255,.09)}
+  .tab[aria-selected=true]{color:#fff;background:linear-gradient(180deg,#2a74ff,#0d52e6);box-shadow:0 10px 22px -8px rgba(40,110,255,.9),inset 0 1px 0 rgba(255,255,255,.3)}
+  .net{padding:8px 16px;font-size:13.5px;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+
+  /* ---- kontrol periode ---- */
+  .seg{background:none;padding:0;gap:8px;border-radius:0}
+  .seg button{padding:12px 28px;border-radius:999px;background:#e1e9f6;color:#2b4577;font-weight:700;font-size:15px}
+  .seg button:hover{background:#d5e0f3}
+  .seg button[aria-pressed=true]{background:linear-gradient(180deg,#2a74ff,#0d52e6);color:#fff;box-shadow:0 10px 20px -8px rgba(40,110,255,.8)}
+  .nav{background:none;border:0;box-shadow:none;overflow:visible;gap:12px;align-items:center}
+  .nav>button{width:52px;height:52px;flex:none;border-radius:50%;background:#fff;color:#0d52e6;font-size:28px;box-shadow:0 10px 20px -12px rgba(10,40,100,.5),0 1px 2px rgba(10,40,100,.06)}
+  .nav>button:hover{background:#f1f6ff}
+  .pick{background:#fff;border:0;border-radius:999px;min-height:52px;padding:0 26px;gap:12px;color:#14336b;font-size:15.5px;box-shadow:0 10px 20px -12px rgba(10,40,100,.5),0 1px 2px rgba(10,40,100,.06)}
+  .pick::before{content:"";width:22px;height:22px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a3a78' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 2.5v4M16 2.5v4M3 10h18M8 14h2M12 14h2M16 14h2'/%3E%3C/svg%3E") center/contain no-repeat}
+  .pick span{white-space:nowrap}
+  .lap-grid>.ctl .nav,#view-tim .nav,#view-catatan .nav{flex:0 0 460px}
+  .chip-btn{padding:12px 22px;font-size:14px;box-shadow:0 8px 16px -12px rgba(10,40,100,.5)}
+
+  /* tombol Unduh Excel */
+  #view-laporan .print-btn.xls{background:linear-gradient(180deg,#1bbd74,#0b9a58);border:0;color:#fff;border-radius:14px;padding:15px 28px;font-weight:800;font-size:15px;box-shadow:0 14px 24px -12px rgba(14,138,95,.8)}
+  #view-laporan .print-btn.xls:hover{filter:brightness(1.06)}
+  #view-laporan .foot-btns::before{content:"";position:absolute;right:-20px;top:-16px;width:32px;height:30px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30' fill='none' stroke='%23f5b82e' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 4l4 7M18 2l-1 8M28 12l-8 3'/%3E%3C/svg%3E") no-repeat}
+
+  /* ---- banner saldo ---- */
+  .hero{grid-template-columns:auto minmax(0,1fr) minmax(560px,48%);grid-template-areas:"cal top split" "cal sal split";column-gap:26px;padding:32px 40px 32px 34px;border-radius:30px;box-shadow:0 26px 50px -26px rgba(8,40,110,.7);
+    background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.06) 38%,rgba(255,255,255,.06) 52%,transparent 52%),linear-gradient(112deg,transparent 60%,rgba(70,150,255,.22) 60%,rgba(70,150,255,.22) 76%,transparent 76%),radial-gradient(70% 130% at 0% 110%,rgba(30,110,255,.5),transparent 60%),linear-gradient(120deg,#08225a,#0c3a8f 58%,#0a4fcf)}
+  .hero svg.pitch{display:none}
+  .hero svg.ball{display:block;position:absolute;right:-40px;top:-80px;width:330px;height:auto;opacity:.16;pointer-events:none}
+  .h-cal{grid-area:cal;display:flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:21px;background:linear-gradient(160deg,#4a93ff,#1456e0);box-shadow:0 16px 28px -12px rgba(20,86,224,.95),inset 0 1px 0 rgba(255,255,255,.4);align-self:center}
+  .h-cal svg{width:36px;height:36px;color:#fff}
+  .hero-top{gap:14px}
+  .hero-period{font-size:17px;font-weight:600;color:#e6efff}
+  .state{font-size:14px;padding:7px 17px;background:rgba(90,150,255,.35);color:#fff}
+  .sal{margin-top:8px}
+  .sal label{font-size:15px;font-weight:800;letter-spacing:.14em;color:#fff}
+  .sal b{background:linear-gradient(180deg,#ffe38e,#f2a700);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-weight:800}
+  .sal b.neg{background:none;-webkit-text-fill-color:var(--out-on-dark);color:var(--out-on-dark)}
+  .sal b::after{content:"";display:block;height:12px;width:min(230px,70%);margin-top:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 12' fill='none'%3E%3Cpath d='M2 9C60 3 150 2 228 7' stroke='%23f5b82e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;-webkit-text-fill-color:initial}
+  .sal b.neg::after{display:none}
+  .hero.load .sal b{-webkit-background-clip:border-box;background-clip:border-box;background:rgba(255,255,255,.14)}
+  .hero.load .sal b::after{display:none}
+  .hero-split{position:relative;grid-template-columns:1fr 1fr;gap:36px}
+  .hero-split::before{content:"";position:absolute;left:50%;top:12%;bottom:12%;width:1px;background:rgba(255,255,255,.22)}
+  .hs{gap:14px;padding:20px 18px;border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.2)}
+  .hs.in{background:linear-gradient(135deg,rgba(40,200,140,.22),rgba(15,90,110,.22));border-color:rgba(94,234,212,.38)}
+  .hs.out{background:linear-gradient(135deg,rgba(225,80,115,.2),rgba(80,40,100,.2));border-color:rgba(255,154,170,.35)}
+  .hs .ico{display:flex!important;width:54px;height:54px;border-radius:50%;color:#fff}
+  .hs.in .ico{background:linear-gradient(160deg,#2bd184,#0e9a5c);box-shadow:0 0 0 6px rgba(43,209,132,.16),0 12px 22px -10px rgba(14,154,92,.9)}
+  .hs.out .ico{background:linear-gradient(160deg,#f0526c,#c42647);box-shadow:0 0 0 6px rgba(240,82,108,.16),0 12px 22px -10px rgba(196,38,71,.9)}
+  .hs .ico svg.mb{display:none}
+  .hs .ico svg.dk{display:block;width:28px;height:28px}
+  .hs>div{flex:1;min-width:0}
+  .hs label{font-size:17px;font-weight:600;color:#fff}
+  .hs b{font-size:clamp(22px,1.7vw,30px)}
+  .hs.in b{color:#7dffc8}
+  .hs.out b{color:#ff9db1}
+  .hs{position:relative}
+  .hs::after{content:"";position:absolute;right:16px;top:14px;width:28px;height:19px;background:no-repeat center/contain;opacity:.9}
+  .hs.in::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 26' fill='none' stroke='%237dffc8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 22l10-10 7 7 15-15M26 4h9v9'/%3E%3C/svg%3E")}
+  .hs.out::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 26' fill='none' stroke='%23ff9db1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 22l10-10 7 7 15-15M26 4h9v9'/%3E%3C/svg%3E")}
+
+  /* ---- kartu rincian ---- */
+  #repBody.h{gap:24px}
+  #repBody.h>.rcol{gap:24px}
+  .c-in,.c-out,.c-rin,.c-rout{position:relative;border-radius:26px;padding:0;overflow:hidden;border:1px solid rgba(20,60,140,.06);box-shadow:0 22px 44px -26px rgba(10,40,100,.42),0 2px 6px rgba(10,40,100,.05)}
+  .c-in>h2,.c-out>h2{margin:0;padding:16px 28px;color:#fff;font-size:22px;align-items:center}
+  .c-in>h2{background:linear-gradient(180deg,#0e3c86,#082a66)}
+  .c-out>h2{background:linear-gradient(180deg,#b9264a,#8e1a3a)}
+  .c-in>h2 .hl,.c-out>h2 .hl,.c-rin>h2 .hl,.c-rout>h2 .hl{display:inline-flex;align-items:center;gap:14px;font-size:22px}
+  .c-in .hi,.c-out .hi{display:inline-flex}
+  .c-in .hi svg,.c-out .hi svg{width:30px;height:30px}
+  .c-in>h2 span,.c-out>h2 span{font-size:24px;font-weight:800}
+  .c-in>h2 .in{color:#3be07e}
+  .c-out>h2 .out{color:#ffb3c0}
+  .c-in>.brow,.c-out>.brow{margin:0 24px;padding:10px 4px;border-top:0;border-bottom:1px solid #e7edf7;align-items:center}
+  .c-in>.brow:first-of-type,.c-out>.brow:first-of-type{margin-top:10px}
+  .c-in .brow .dot,.c-out .brow .dot,.c-in .brow .bar,.c-out .brow .bar{display:none}
+  .c-in .ic,.c-out .ic{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--c);color:#fff;box-shadow:0 8px 14px -8px var(--c)}
+  .c-in .ic svg,.c-out .ic svg{width:21px;height:21px}
+  .c-in .bl,.c-out .bl{gap:16px;font-size:17px;font-weight:600;color:#1a2f58}
+  .c-in .bl em,.c-out .bl em{font-size:12.5px}
+  .c-in .bv,.c-out .bv{font-size:17px;font-weight:800;color:#0c2150}
+  .trow{display:flex;align-items:center;justify-content:space-between;margin:14px 24px 0;padding:15px 22px;border-radius:16px;background:#e5eefc;color:#0f4cc4;font-size:19px;font-weight:800}
+  .trow span{display:inline-flex;align-items:center;gap:12px}
+  .trow svg{width:24px;height:24px}
+  .trow b{font-size:22px;font-variant-numeric:tabular-nums}
+  .trow.o{background:#fde8ec;color:#b3203f}
+  .c-in>.split,.c-out>.cat-list{margin:14px 24px 0}
+  .c-in>.split{margin-bottom:0}
+  .c-in,.c-out{padding-bottom:24px}
+
+  .c-rin,.c-rout{padding:20px 28px 22px}
+  .c-rin{border:1.5px solid rgba(38,190,120,.45);background:linear-gradient(180deg,#fff 55%,#eefaf3)}
+  .c-rout{border:1.5px solid rgba(235,100,130,.4);background:linear-gradient(180deg,#fff 55%,#fff0f3)}
+  .c-rin::after,.c-rout::after{content:"";position:absolute;right:-12%;bottom:-52px;width:70%;height:96px;border-radius:50%;pointer-events:none}
+  .c-rin::after{background:rgba(60,200,130,.15)}
+  .c-rout::after{background:rgba(240,110,140,.15)}
+  .c-rin>*,.c-rout>*{position:relative;z-index:1}
+  .c-rin>h2,.c-rout>h2{margin:0 0 14px;align-items:center;color:#0c2150;font-size:22px}
+  .c-rin .hi,.c-rout .hi{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;color:#fff}
+  .c-rin .hi{background:linear-gradient(160deg,#2bd184,#0e9a5c);box-shadow:0 10px 18px -8px rgba(14,154,92,.8)}
+  .c-rout .hi{background:linear-gradient(160deg,#f0526c,#c42647);box-shadow:0 10px 18px -8px rgba(196,38,71,.8)}
+  .c-rin .hi svg,.c-rout .hi svg{width:27px;height:27px}
+  .card h2 .cnt{font-size:26px;font-weight:800}
+  .card h2 .cnt.gi{color:#0e8a5f}
+  .card h2 .cnt.go{color:#d02a35}
+  .empty.e-ill{display:flex;align-items:center;gap:26px;text-align:left;padding:2px 6px 6px}
+  .empty.e-ill .ill{display:block;width:170px;height:auto;flex:none}
+  .empty.e-ill .em{flex:1;border-left:1px solid rgba(20,60,140,.18);padding:14px 0 14px 28px;font-style:italic;color:#4a5f88;font-size:16px}
+
+  /* bola di banner untuk bulanan/kustom tetap rapi */
+  .hero.xl .hs b{font-size:clamp(18px,1.35vw,24px)}
+}
+@media screen and (min-width:1100px) and (max-width:1399px){
+  .hero{grid-template-columns:auto minmax(0,1fr) 470px;column-gap:20px;padding-right:28px}
+  .hero-split{gap:30px}
+  .hs{padding:16px 16px;gap:12px}
+  .hs .ico{width:50px;height:50px}
+  .hs::after{display:none}
+  .empty.e-ill .ill{width:130px}
+}
 @media print{
   .top,.tabs,.ctl,.range,.acts,.foot-btns,.print-btn,.offline-bar,.toast,.sheet,.dlg{display:none!important}
   body,html{background:#fff}.app{padding:0;max-width:none}
@@ -1006,6 +1148,25 @@ function setPeriodControls(scope){
     $("#inpCat").value=S.catMonth;$("#catLabel").textContent=mLong(S.catMonth);$("#catNow").hidden=S.catMonth===today.slice(0,7);
   }
 }
+
+/* ---------- ikon & ilustrasi tampilan desktop ---------- */
+const RSV=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||2}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const RIC={
+  ball:RSV('<circle cx="12" cy="12" r="9"/><path d="m12 8 3.5 2.5-1.3 4.1H9.8l-1.3-4.1zM12 3v5M20.5 9.5 15.5 10.5M3.5 9.5l5 1M17 19l-2.8-4.4M7 19l2.8-4.4"/>'),
+  cal:RSV('<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18M8 14h2M12 14h2M16 14h2"/>'),
+  user:RSV('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6"/>'),
+  coin:RSV('<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>'),
+  store:RSV('<path d="M3 9l2-5h14l2 5M3 9h18M5 9v11h14V9M10 20v-5h4v5"/>'),
+  wallet:RSV('<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1.2"/>'),
+  bag:RSV('<path d="M9 3h6l-1.5 3h-3zM8.5 8C5 10.5 4 13 4 16c0 3.2 2.4 5 8 5s8-1.8 8-5c0-3-1-5.500-4.500-8"/><path d="M12 11.500v7M14.300 13h-3.100a1.400 1.400 0 0 0 0 2.800h1.600a1.400 1.400 0 0 1 0 2.800H9.700"/>'),
+  trend:RSV('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>','2.4'),
+  down:RSV('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>','2.4'),
+  up:RSV('<path d="M12 20V5M6 11l6-6 6 6"/>','2.6')
+};
+const RILL={
+  in:`<svg class="ill" viewBox="0 0 170 110" fill="none"><defs><linearGradient id="gw1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fa0ff"/><stop offset="1" stop-color="#3d63e0"/></linearGradient><linearGradient id="gg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe083"/><stop offset="1" stop-color="#f2a516"/></linearGradient></defs><ellipse cx="85" cy="98" rx="62" ry="8" fill="#9bd9b8" opacity=".35"/><path d="M28 80c-12-4-18-18-14-32 8 6 16 16 14 32z" fill="#7fd1a0"/><path d="M142 82c12-3 20-16 18-30-9 5-18 14-18 30z" fill="#9fdcb6"/><g transform="rotate(-8 80 40)"><rect x="52" y="14" width="46" height="40" rx="6" fill="#fff" stroke="#d8e3f5"/><path d="M60 26h30M60 34h22" stroke="#c6d4ee" stroke-width="3" stroke-linecap="round"/></g><rect x="38" y="42" width="90" height="52" rx="10" fill="url(#gw1)"/><rect x="38" y="42" width="90" height="14" rx="7" fill="#fff" opacity=".18"/><rect x="104" y="60" width="30" height="22" rx="8" fill="#2f4fc2"/><circle cx="117" cy="71" r="6" fill="url(#gg1)"/><circle cx="112" cy="30" r="13" fill="url(#gg1)"/><circle cx="112" cy="30" r="9" stroke="#fff" stroke-opacity=".6"/><text x="112" y="35" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="sans-serif">$</text></svg>`,
+  out:`<svg class="ill" viewBox="0 0 170 110" fill="none"><defs><linearGradient id="gg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe083"/><stop offset="1" stop-color="#f2a516"/></linearGradient><linearGradient id="gp2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dce6fa"/></linearGradient></defs><ellipse cx="85" cy="98" rx="62" ry="8" fill="#f3a5b5" opacity=".3"/><g transform="rotate(8 92 50)"><path d="M64 8h58v78l-9-6-10 6-10-6-10 6-10-6-9 6z" fill="url(#gp2)" stroke="#cbd8f1"/><path d="M74 26h38M74 38h38M74 50h24" stroke="#b6c7ea" stroke-width="3.5" stroke-linecap="round"/></g><g><rect x="18" y="80" width="48" height="9" fill="#e99a10"/><ellipse cx="42" cy="89" rx="24" ry="8" fill="#e99a10"/><ellipse cx="42" cy="80" rx="24" ry="8" fill="url(#gg2)"/><rect x="18" y="70" width="48" height="9" fill="#e99a10"/><ellipse cx="42" cy="79" rx="24" ry="8" fill="#e99a10"/><ellipse cx="42" cy="70" rx="24" ry="8" fill="url(#gg2)"/><rect x="18" y="60" width="48" height="9" fill="#e99a10"/><ellipse cx="42" cy="69" rx="24" ry="8" fill="#e99a10"/><ellipse cx="42" cy="60" rx="24" ry="8" fill="url(#gg2)"/></g><circle cx="134" cy="70" r="12" fill="url(#gg2)"/><circle cx="134" cy="70" r="8" stroke="#fff" stroke-opacity=".6"/><text x="134" y="75" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">$</text></svg>`
+};
 function renderLaporan(){
   setPeriodControls("rep");bannerHtml(REP_KEYS);
   const ready=!missing(REP_KEYS).length,harian=S.mode==="harian",kustom=S.mode==="kustom";
@@ -1028,14 +1189,17 @@ function renderLaporan(){
   }
   /* rincian pemasukan */
   const pct=v=>P.masuk>0&&v>0?Math.round(v/P.masuk*100)+"%":"";
+  const rIc=[RIC.ball,RIC.cal,RIC.user,RIC.coin,RIC.store];
   const rows=[["Uang lapangan",P.lap,"#1d5099"],["DP booking",P.dp,"#2cc4ea"],["Pelunasan member",P.mem,"#7a5cd1"],["Penjualan minuman",P.min,"#e8ae2a"],["Pemasukan manajer",P.mgr,"#0e8a5f"]];
   if(harian)h+=`<div class="rcol">`;
-  h+=`<div class="card"><h2>Pemasukan<span class="in">${rp(P.masuk)}</span></h2>`;
-  h+=rows.map(([l,v,c])=>`<div class="brow"><div class="bl"><i class="dot" style="background:${c}"></i>${l}<em>${pct(v)}</em></div><div class="bv">${rp(v)}</div><div class="bar"><i style="width:${P.masuk>0?Math.max(v>0?3:0,v/P.masuk*100):0}%;background:${c}"></i></div></div>`).join("");
+  h+=`<div class="card c-in"><h2><b class="hl"><i class="hi">${RIC.wallet}</i>Pemasukan</b><span class="in">${rp(P.masuk)}</span></h2>`;
+  h+=rows.map(([l,v,c],i)=>`<div class="brow"><div class="bl"><i class="dot" style="background:${c}"></i><i class="ic" style="--c:${c}">${rIc[i]}</i>${l}<em>${pct(v)}</em></div><div class="bv">${rp(v)}</div><div class="bar"><i style="width:${P.masuk>0?Math.max(v>0?3:0,v/P.masuk*100):0}%;background:${c}"></i></div></div>`).join("");
+  h+=`<div class="trow"><span>${RIC.trend}Total</span><b>${rp(P.masuk)}</b></div>`;
   h+=`<div class="split"><span>Tunai <b>${rp(P.tunai)}</b></span><span>QRIS / Transfer <b>${rp(P.non)}</b></span></div></div>`;
   /* rincian pengeluaran */
-  h+=`<div class="card"><h2>Pengeluaran<span class="out">${rp(P.keluar)}</span></h2>`;
-  h+=[["Pengeluaran admin",P.adm],["Pengeluaran manajer",P.mout]].map(([l,v])=>`<div class="brow"><div class="bl"><i class="dot" style="background:var(--out)"></i>${l}<em>${P.keluar>0&&v>0?Math.round(v/P.keluar*100)+"%":""}</em></div><div class="bv">${rp(v)}</div><div class="bar o"><i style="width:${P.keluar>0?Math.max(v>0?3:0,v/P.keluar*100):0}%"></i></div></div>`).join("");
+  h+=`<div class="card c-out"><h2><b class="hl"><i class="hi">${RIC.wallet}</i>Pengeluaran</b><span class="out">${rp(P.keluar)}</span></h2>`;
+  h+=[["Pengeluaran admin",P.adm],["Pengeluaran manajer",P.mout]].map(([l,v],i)=>`<div class="brow"><div class="bl"><i class="dot" style="background:var(--out)"></i><i class="ic" style="--c:#d02a35">${[RIC.user,RIC.store][i]}</i>${l}<em>${P.keluar>0&&v>0?Math.round(v/P.keluar*100)+"%":""}</em></div><div class="bv">${rp(v)}</div><div class="bar o"><i style="width:${P.keluar>0?Math.max(v>0?3:0,v/P.keluar*100):0}%"></i></div></div>`).join("");
+  h+=`<div class="trow o"><span>${RIC.trend}Total</span><b>${rp(P.keluar)}</b></div>`;
   const cats={};
   for(const x of Object.values(D))for(const l of x.outL)if(l.tag==="Manajer"){const k=l.sub||"Lain-lain";cats[k]=(cats[k]||0)+l.amt}
   const ce=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
@@ -1046,8 +1210,8 @@ function renderLaporan(){
   if(harian){
     const x=D[S.date];
     const inL=x?x.inL:[],outL=x?x.outL:[];
-    h+=`<div class="card"><h2>Rincian pemasukan<span>${inL.length}</span></h2>${txList(inL,"in","Belum ada pemasukan di tanggal ini.")}</div>`;
-    h+=`<div class="card"><h2>Rincian pengeluaran<span>${outL.length}</span></h2>${txList(outL,"out","Belum ada pengeluaran di tanggal ini.")}</div>`;
+    h+=`<div class="card c-rin"><h2><b class="hl"><i class="hi">${RIC.bag}</i>Rincian pemasukan</b><span class="cnt gi">${inL.length}</span></h2>${txList(inL,"in","Belum ada pemasukan di tanggal ini.",RILL.in)}</div>`;
+    h+=`<div class="card c-rout"><h2><b class="hl"><i class="hi">${RIC.wallet}</i>Rincian pengeluaran</b><span class="cnt go">${outL.length}</span></h2>${txList(outL,"out","Belum ada pengeluaran di tanggal ini.",RILL.out)}</div>`;
     h+=`</div>`;
   }else{
     const dates=Object.keys(D).sort();
@@ -1061,8 +1225,8 @@ function renderLaporan(){
   }
   $("#repBody").innerHTML=h;
 }
-function txList(list,kind,emptyMsg){
-  if(!list.length)return`<div class="empty">${emptyMsg}</div>`;
+function txList(list,kind,emptyMsg,ill){
+  if(!list.length)return`<div class="empty${ill?" e-ill":""}">${ill||""}<span class="em">${emptyMsg}</span></div>`;
   const sorted=[...list].sort((a,b)=>b.amt-a.amt);
   return`<ul class="tx-list">${sorted.map(l=>`<li class="tx"><span class="tag ${l.cls||""}">${esc(l.tag)}</span><div class="tx-m"><b>${esc(l.title)}</b>${l.sub||l.met?`<small>${esc([l.sub,l.met].filter(Boolean).join(" · "))}</small>`:""}</div><div class="tx-a ${l.amt>0?kind:"zero"}">${l.amt>0?(kind==="in"?"+":"−"):""}${rp(l.amt)}</div></li>`).join("")}</ul>`;
 }
@@ -1074,11 +1238,13 @@ function heroHtml(P,label,loading){
   const xl=[P.masuk,P.keluar,Math.abs(P.saldo)].some(v=>num(v).length>9);
   return`<div class="hero${loading?" load":""}${xl?" xl":""}">
   <svg class="pitch" viewBox="0 0 400 200" fill="none" stroke="#fff" stroke-width="2"><rect x="10" y="10" width="380" height="180" rx="6"/><path d="M200 10v180"/><circle cx="200" cy="100" r="34"/><rect x="10" y="62" width="48" height="76"/><rect x="342" y="62" width="48" height="76"/></svg>
+  <svg class="ball" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="100" cy="100" r="92"/><path d="M100 68l30 22-11 35H81L70 90z"/><path d="M100 68V10M130 90l56-18M119 125l36 48M81 125l-36 48M70 90 14 72"/></svg>
+  <span class="h-cal">${RIC.cal}</span>
   <div class="hero-top"><span class="hero-period">${esc(label)}</span><span class="state${sc}">${state}</span></div>
   <div class="sal"><label>Saldo bersih</label><b class="${neg?"neg":""}"><sup>${neg?"−Rp":"Rp"}</sup>${num(Math.abs(P.saldo))}</b></div>
   <div class="hero-split">
-    <div class="hs in"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17M7 8v9h9"/></svg></span><div><label>Pemasukan</label><b>Rp ${num(P.masuk)}</b></div></div>
-    <div class="hs out"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span><div><label>Pengeluaran</label><b>Rp ${num(P.keluar)}</b></div></div>
+    <div class="hs in"><span class="ico"><svg class="mb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17M7 8v9h9"/></svg>${RIC.down.replace("<svg","<svg class=\"dk\"")}</span><div><label>Pemasukan</label><b>Rp ${num(P.masuk)}</b></div></div>
+    <div class="hs out"><span class="ico"><svg class="mb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>${RIC.up.replace("<svg","<svg class=\"dk\"")}</span><div><label>Pengeluaran</label><b>Rp ${num(P.keluar)}</b></div></div>
   </div>
 </div>`;
 }
