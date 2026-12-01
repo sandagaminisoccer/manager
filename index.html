@@ -755,6 +755,30 @@ body{background:var(--paper);font-variant-numeric:tabular-nums}
   .tbl-wrap{margin:0 -26px;padding:0 26px}
   #timBody,#catBody{gap:20px}
 }
+
+/* ======================================================================
+   v8 — RAPI & TANPA INFO GANDA. Tanggal hanya di pemilih tanggal, ringkasan
+   tidak diulang di tempat lain, kartu kosong tidak ditampilkan.
+   ====================================================================== */
+.hero svg.pitch{display:none}
+.hero-period{font-size:14px;font-weight:600;color:#c9d7ee}
+.hero .sal{margin-top:10px}
+.nav>button svg{width:18px;height:18px;margin:auto}
+.pick{border-left:0;border-right:0}
+.mday em{background:#e3ecf8;color:var(--navy-800)}
+.mr{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.mr-s{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.slot.now{border-color:var(--navy-700);box-shadow:0 0 0 3px rgba(29,80,153,.1)}
+.pay .r.tot b{font-size:15px}
+@media screen and (min-width:1100px){
+  .kpi-sub{display:none}
+  .kpi{justify-content:center;gap:10px}
+  #repBody>.c-out,#repBody>.c-met{grid-column:span 6}
+  #repBody>.c-out.wide,#repBody>.c-met.wide{grid-column:1/-1}
+  #view-catatan .acts{display:none}
+  #view-catatan>.filters{margin:0 0 16px}
+  #catBody>.sum-line{margin:0}
+}
 </style>
 </head>
 <body>
@@ -775,7 +799,6 @@ body{background:var(--paper);font-variant-numeric:tabular-nums}
     </nav>
     <div class="side" id="side">
       <div class="side-q"><button type="button" class="sq in" data-act="add" data-t="pemasukan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Pemasukan</button><button type="button" class="sq out" data-act="add" data-t="pengeluaran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg>Pengeluaran</button></div>
-      <button type="button" class="side-card" id="sideToday" data-act="gotoday"></button>
       <button type="button" class="side-card" id="sideNext" data-act="gotim"></button>
     </div>
     <div class="net" id="net"><i></i><span>Terhubung</span></div>
@@ -783,7 +806,7 @@ body{background:var(--paper);font-variant-numeric:tabular-nums}
 </header>
 
 <main class="app">
-  <div class="pagehead"><div><h2 id="phT"></h2><p id="phS"></p></div><div class="ph-date" id="phD"></div></div>
+  <div class="pagehead"><div><h2 id="phT"></h2><p id="phS"></p></div></div>
   <div id="banner"></div>
 
   <!-- ===== LAPORAN ===== -->
@@ -796,9 +819,9 @@ body{background:var(--paper);font-variant-numeric:tabular-nums}
         <button data-act="mode" data-v="kustom" aria-pressed="false">Kustom</button>
       </div>
       <div class="nav" id="repNav">
-        <button data-act="prev" data-s="rep" aria-label="Sebelumnya">‹</button>
+        <button data-act="prev" data-s="rep" aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
         <label class="pick"><span id="repLabel"></span><input type="date" id="inpRep" aria-label="Pilih tanggal"/></label>
-        <button data-act="next" data-s="rep" aria-label="Berikutnya">›</button>
+        <button data-act="next" data-s="rep" aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
       </div>
       <button class="chip-btn" id="repNow" data-act="now" data-s="rep">Hari ini</button>
     </div>
@@ -834,9 +857,9 @@ body{background:var(--paper);font-variant-numeric:tabular-nums}
         <button data-act="timmode" data-v="bulan" aria-pressed="false">Sebulan</button>
       </div>
       <div class="nav">
-        <button data-act="prev" data-s="tim" aria-label="Hari sebelumnya">‹</button>
+        <button data-act="prev" data-s="tim" aria-label="Hari sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
         <label class="pick"><span id="timLabel"></span><input type="date" id="inpTim" aria-label="Pilih tanggal"/></label>
-        <button data-act="next" data-s="tim" aria-label="Hari berikutnya">›</button>
+        <button data-act="next" data-s="tim" aria-label="Hari berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
       </div>
       <button class="chip-btn" id="timNow" data-act="now" data-s="tim">Hari ini</button>
     </div>
@@ -857,9 +880,9 @@ body{background:var(--paper);font-variant-numeric:tabular-nums}
     </div>
     <div class="ctl">
       <div class="nav">
-        <button data-act="prev" data-s="cat" aria-label="Bulan sebelumnya">‹</button>
+        <button data-act="prev" data-s="cat" aria-label="Bulan sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
         <label class="pick"><span id="catLabel"></span><input type="month" id="inpCat" aria-label="Pilih bulan"/></label>
-        <button data-act="next" data-s="cat" aria-label="Bulan berikutnya">›</button>
+        <button data-act="next" data-s="cat" aria-label="Bulan berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
       </div>
       <button class="chip-btn" id="catNow" data-act="now" data-s="cat">Bulan ini</button>
     </div>
@@ -1197,7 +1220,7 @@ const BUCKET_LBL=(T,x)=>{
 const BUCKET_TTL=(T,x)=>T.byMonth?mLong(x.k):dLong(x.k);
 function trendCardHtml(){
   const T=S.trend,on=S.ch;
-  const sub=T.byMonth?"Per bulan · ketuk batang untuk membuka bulan":`Per hari · ${esc(S.mode==="kustom"?repLabel():mLong(T.a.slice(0,7)))} · ketuk batang untuk rincian hari`;
+  const sub=T.byMonth?"Per bulan":esc(S.mode==="kustom"?repLabel():mLong(T.a.slice(0,7)));
   const lg=(v,l,c,bx)=>`<button type="button" class="lg" data-act="chtoggle" data-v="${v}" aria-pressed="${on[v]}" style="--k:${c}"><i class="${bx?"bx":""}"></i>${l}</button>`;
   return`<div class="card cc cc-trend"><div class="cc-h"><div><h3>Tren pemasukan &amp; pengeluaran</h3><small>${sub}</small></div><div class="legend" role="group" aria-label="Tampilkan seri">${lg("masuk","Pemasukan","var(--c-in)",1)}${lg("keluar","Pengeluaran","var(--c-out)",1)}${lg("saldo","Saldo","var(--c-bal)",0)}</div></div><div class="chart" id="chTrend"></div></div>`;
 }
@@ -1261,10 +1284,10 @@ function goBucket(i){
 function donutHtml(P){
   const segs=[["Uang lapangan",P.lap,"#1d5099"],["DP booking",P.dp,"#2cc4ea"],["Pelunasan member",P.mem,"#7a5cd1"],["Penjualan minuman",P.min,"#e8ae2a"],["Pemasukan manajer",P.mgr,"#0e8a5f"]];
   S.dnSegs=segs;
-  const tot=P.masuk,R=70,C=2*Math.PI*R;let off=0,circ="";
-  segs.forEach(([l,v,c],i)=>{if(!(v>0&&tot>0))return;const len=v/tot*C;circ+=`<circle class="dn-seg" data-seg="${i}" cx="100" cy="100" r="${R}" fill="none" stroke="${c}" stroke-width="26" stroke-dasharray="${Math.max(len-2,.5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)"/>`;off+=len});
-  const list=segs.map(([l,v,c],i)=>`<button type="button" class="dn-row${v>0?"":" z"}" data-seg="${i}"><i style="background:${c}"></i><span>${l}</span><b>${rp(v)}${tot>0&&v>0?`<em>${Math.round(v/tot*100)}%</em>`:""}</b></button>`).join("");
-  return`<div class="card cc cc-donut dn-card"><div class="cc-h"><div><h3>Komposisi pemasukan</h3><small>Arahkan atau ketuk untuk melihat detail</small></div></div><div class="dn"><div class="dn-fig"><svg viewBox="0 0 200 200" role="img" aria-label="Diagram donat komposisi pemasukan"><circle class="dn-ring" cx="100" cy="100" r="${R}" fill="none" stroke-width="26"/>${circ}</svg><div class="dn-c" id="dnC"></div></div><div class="dn-list">${list}</div></div></div>`;
+  const tot=P.masuk,R=70,C=2*Math.PI*R,nz=segs.filter(s=>s[1]>0).length;let off=0,circ="";
+  segs.forEach(([l,v,c],i)=>{if(!(v>0&&tot>0))return;const len=v/tot*C;circ+=`<circle class="dn-seg" data-seg="${i}" cx="100" cy="100" r="${R}" fill="none" stroke="${c}" stroke-width="26" stroke-dasharray="${(nz>1?Math.max(len-2,.5):len).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)"/>`;off+=len});
+  const list=segs.map(([l,v,c],i)=>tot>0&&!(v>0)?"":`<button type="button" class="dn-row${v>0?"":" z"}" data-seg="${i}"><i style="background:${c}"></i><span>${l}</span><b>${rp(v)}${tot>0&&v>0?`<em>${Math.round(v/tot*100)}%</em>`:""}</b></button>`).join("");
+  return`<div class="card cc cc-donut dn-card"><div class="cc-h"><div><h3>Komposisi pemasukan</h3></div></div><div class="dn"><div class="dn-fig"><svg viewBox="0 0 200 200" role="img" aria-label="Diagram donat komposisi pemasukan"><circle class="dn-ring" cx="100" cy="100" r="${R}" fill="none" stroke-width="26"/>${circ}</svg><div class="dn-c" id="dnC"></div></div><div class="dn-list">${list}</div></div></div>`;
 }
 function dnSet(i){
   const root=$(".dn");if(!root||!S.dnSegs)return;
@@ -1300,22 +1323,18 @@ function renderLaporan(){
   /* rincian pemasukan */
   const pct=v=>P.masuk>0&&v>0?Math.round(v/P.masuk*100)+"%":"";
   const rows=[["Uang lapangan",P.lap,"#1d5099"],["DP booking",P.dp,"#2cc4ea"],["Pelunasan member",P.mem,"#7a5cd1"],["Penjualan minuman",P.min,"#e8ae2a"],["Pemasukan manajer",P.mgr,"#0e8a5f"]];
-  h+=`<div class="card c-in"><h2>Pemasukan<span class="in">${rp(P.masuk)}</span></h2>`;
-  h+=rows.map(([l,v,c])=>`<div class="brow"><div class="bl"><i class="dot" style="background:${c}"></i>${l}<em>${pct(v)}</em></div><div class="bv">${rp(v)}</div><div class="bar"><i style="width:${P.masuk>0?Math.max(v>0?3:0,v/P.masuk*100):0}%;background:${c}"></i></div></div>`).join("");
-  h+=`</div><div class="col2">`;
   /* rincian pengeluaran */
-  h+=`<div class="card c-out"><h2>Pengeluaran<span class="out">${rp(P.keluar)}</span></h2>`;
+  if(P.keluar>0){h+=`<div class="card c-out${P.masuk>0?"":" wide"}"><h2>Pengeluaran</h2>`;
   h+=[["Pengeluaran admin",P.adm],["Pengeluaran manajer",P.mout]].map(([l,v])=>`<div class="brow"><div class="bl"><i class="dot" style="background:var(--out)"></i>${l}<em>${P.keluar>0&&v>0?Math.round(v/P.keluar*100)+"%":""}</em></div><div class="bv">${rp(v)}</div><div class="bar o"><i style="width:${P.keluar>0?Math.max(v>0?3:0,v/P.keluar*100):0}%"></i></div></div>`).join("");
   const cats={};
   for(const x of Object.values(D))for(const l of x.outL)if(l.tag==="Manajer"){const k=l.sub||"Lain-lain";cats[k]=(cats[k]||0)+l.amt}
   const ce=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
   if(ce.length)h+=`<div class="cat-list">${ce.map(([k,v])=>`<div><span>${esc(k)}</span><b>${rp(v)}</b></div>`).join("")}</div>`;
-  h+=`</div>`;
+  h+=`</div>`;}
   /* metode pembayaran pemasukan */
-  {const pT=P.masuk>0?P.tunai/P.masuk*100:0,pN=P.masuk>0?P.non/P.masuk*100:0;
-   h+=`<div class="card c-met"><h2>Metode pembayaran<span>${rp(P.masuk)}</span></h2><div class="mbar" aria-hidden="true"><i style="width:${pT}%;background:#0e8a5f"></i><i style="width:${pN}%;background:#2cc4ea"></i></div>`+
+  if(P.masuk>0){const pT=P.tunai/P.masuk*100,pN=P.non/P.masuk*100;
+   h+=`<div class="card c-met${P.keluar>0?"":" wide"}"><h2>Metode pembayaran</h2><div class="mbar" aria-hidden="true"><i style="width:${pT}%;background:#0e8a5f"></i><i style="width:${pN}%;background:#2cc4ea"></i></div>`+
    [["Tunai",P.tunai,"#0e8a5f",pT],["QRIS / Transfer",P.non,"#2cc4ea",pN]].map(([l,v,c,p])=>`<div class="brow"><div class="bl"><i class="dot" style="background:${c}"></i>${l}<em>${v>0?Math.round(p)+"%":""}</em></div><div class="bv">${rp(v)}</div></div>`).join("")+`</div>`;}
-  h+=`</div>`;
   /* rincian harian atau tabel per hari */
   if(harian){
     const x=D[S.date];
@@ -1352,8 +1371,8 @@ function heroHtml(P,label,loading){
   return`<div class="hwrap${loading?" load":""}${xl?" xl":""}">
 <div class="hero${loading?" load":""}${xl?" xl":""}${neg?" neg":""}">
   <svg class="pitch" viewBox="0 0 400 200" fill="none" stroke="#fff" stroke-width="2"><rect x="10" y="10" width="380" height="180" rx="6"/><path d="M200 10v180"/><circle cx="200" cy="100" r="34"/><rect x="10" y="62" width="48" height="76"/><rect x="342" y="62" width="48" height="76"/></svg>
-  <div class="hero-top"><span class="hero-period">${esc(label)}</span><span class="state${sc}">${state}</span></div>
-  <div class="sal"><label>Saldo bersih</label><b class="${neg?"neg":""}"><sup>${neg?"−Rp":"Rp"}</sup>${num(Math.abs(P.saldo))}</b></div>
+  <div class="hero-top"><span class="hero-period">Saldo bersih</span><span class="state${sc}">${state}</span></div>
+  <div class="sal"><b class="${neg?"neg":""}"><sup>${neg?"−Rp":"Rp"}</sup>${num(Math.abs(P.saldo))}</b></div>
   <div class="hero-split hs-m">
     <div class="hs in"><span class="ico">${ICO_IN}</span><div><label>Pemasukan</label><b>Rp ${num(P.masuk)}</b></div></div>
     <div class="hs out"><span class="ico">${ICO_OUT}</span><div><label>Pengeluaran</label><b>Rp ${num(P.keluar)}</b></div></div>
@@ -1482,7 +1501,6 @@ function renderTimBulan(){
   }
   $$("#timFilters [data-v]").forEach(b=>{const v=b.dataset.v;b.setAttribute("aria-pressed",v===S.timFilter);b.innerHTML=`${TFL[v]}<span class="fc">${cnt[v]}</span>`});
   let h=`<p class="sum-line msum"><b>${cnt.lunas+cnt.belum} jadwal main</b> · ${jam} jam terisi · ${days.length} hari ada jadwal</p>`;
-  h+=`<div class="tsum msum"><div><small>Lunas</small><b style="color:var(--in)">${cnt.lunas}</b></div><div><small>Belum lunas</small><b style="color:#7a5200">${cnt.belum}</b></div><div><small>Cancel</small><b style="color:var(--out)">${cnt.cancel}</b></div></div>`;
   let shown=0;
   for(const{date,items}of days){
     const vis=items.filter(x=>S.timFilter==="semua"||x.st.k===S.timFilter);
@@ -1492,8 +1510,8 @@ function renderTimBulan(){
       const endLbl=jamFmt(SLOTS[r.idx+r.n]||"02:00");
       const names=r.nama2?`${esc(r.nama)} vs ${esc(r.nama2)}`:esc(r.nama);
       const tipe=r.tipe==="sparing"?"Sparing":r.status;
-      const sisa=c&&st.k==="belum"&&c.sisa>0?` · Sisa ${rp(c.sisa)}`:"";
-      h+=`<div class="mrow${r.batal?" batal":""}" role="button" tabindex="0" data-act="timday" data-d="${date}"><div class="mt">${jamFmt(r.jam)}<small>s/d ${endLbl}</small></div><div><div class="mn">${names}</div><div class="ms">${r.n} jam · ${esc(tipe)}${sisa}</div></div><span class="chip ${st.cls}">${st.label}</span></div>`;
+      const sisa=c&&st.k==="belum"&&c.sisa>0?`<small class="mr-s">Sisa ${rp(c.sisa)}</small>`:"";
+      h+=`<div class="mrow${r.batal?" batal":""}" role="button" tabindex="0" data-act="timday" data-d="${date}"><div class="mt">${jamFmt(r.jam)}<small>s/d ${endLbl}</small></div><div><div class="mn">${names}</div><div class="ms">${r.n} jam · ${esc(tipe)}</div></div><div class="mr"><span class="chip ${st.cls}">${st.label}</span>${sisa}</div></div>`;
     }
     h+=`</div>`;
   }
@@ -1532,10 +1550,10 @@ function renderTim(){
       else chips+=`<span class="chip ${date<=today?"warn":""}">Belum bayar</span>`;
       const pct=c.total>0?Math.min(100,Math.round(c.bayar/c.total*100)):0;
       let rows_="";
-      if(c.total>0)rows_+=`<div class="r tot"><span>Total harga (${r.n} jam${r.disk>0?", diskon "+rp(r.disk):""})</span><b>${rp(c.total)}</b></div>`;
-      rows_+=`<div class="r"><span>DP dibayar${c.dp>0&&r.tglDp?" · "+dShort(String(r.tglDp).slice(0,10)):""}</span><b>${c.dp>0?rp(c.dp):"Belum ada"}</b></div>`;
+      if(c.total>0)rows_+=`<div class="r tot"><span>Total harga${r.disk>0?" (diskon "+rp(r.disk)+")":""}</span><b>${rp(c.total)}</b></div>`;
+      if(c.dp>0)rows_+=`<div class="r"><span>DP dibayar${c.dp>0&&r.tglDp?" · "+dShort(String(r.tglDp).slice(0,10)):""}</span><b>${rp(c.dp)}</b></div>`;
       if(c.lunasHari>0)rows_+=`<div class="r"><span>Pelunasan</span><b>${rp(c.lunasHari)}</b></div>`;
-      if(c.total>0)rows_+=`<div class="bar"><i style="width:${lunas?100:pct}%"></i></div><div class="r sisa${lunas?" ok":""}"><span>${lunas?"Status pelunasan":"Sisa pelunasan"}</span><b>${lunas?"Lunas":rp(c.sisa)}</b></div>`;
+      if(c.total>0&&c.bayar>0&&!lunas)rows_+=`<div class="bar"><i style="width:${pct}%"></i></div><div class="r sisa${lunas?" ok":""}"><span>Sisa pelunasan</span><b>${rp(c.sisa)}</b></div>`;
       payHtml=`<div class="pay">${rows_}</div>`;
     }
     h+=`<div class="slot${live?" now":""}${r.batal?" batal":""}"><div class="slot-time"><b>${jamFmt(r.jam)}</b><span>s/d ${endLbl}</span><small>${r.n} jam</small></div><div><div class="slot-name">${names}</div>${r.extra.length?`<div class="slot-extra">Bersama: ${esc(r.extra.join(", "))}</div>`:""}<div class="chips">${chips}</div></div>${payHtml}</div>`;
@@ -1570,16 +1588,15 @@ function renderCatatan(){
 function renderSide(){
   if(!matchMedia("(min-width:1100px)").matches)return;
   const T=todayStr();if(S.tdKey!==T)startToday();
-  const el1=$("#sideToday"),el2=$("#sideNext");
+  const el2=$("#sideNext");
   const need=["tdPemasukan","tdMinuman","tdBooking","pengeluaran","pelunasan","mPemasukan","mPengeluaran","member","batal"];
   if(need.some(k=>S.d[k]===null)){
-    el1.innerHTML=`<small class="sl">Hari ini</small><span class="sm">Memuat…</span>`;el2.innerHTML=`<small class="sl">Main berikutnya</small><span class="sm">Memuat…</span>`;return;
+    el2.innerHTML=`<small class="sl">Main berikutnya</small><span class="sm">Memuat…</span>`;return;
   }
   const src={pemasukan:S.d.tdPemasukan,minuman:S.d.tdMinuman,booking:S.d.tdBooking,pengeluaran:S.d.pengeluaran,pelunasan:S.d.pelunasan,mPemasukan:S.d.mPemasukan,mPengeluaran:S.d.mPengeluaran,timBooking:S.d.tdBooking,timPemasukan:S.d.tdPemasukan,member:S.d.member,batal:S.d.batal};
-  const P=totals(aggregate(T,T,src)[T]),{list,calc}=timDay(T,T,src);
+  const{list,calc}=timDay(T,T,src);
   const aktif=list.filter(r=>!r.batal),jam=aktif.reduce((a,r)=>a+r.n,0);
   let sisa=0;for(const r of aktif){const c=calc(r);if(c&&c.total>0)sisa+=c.sisa}
-  el1.innerHTML=`<small class="sl">Hari ini · ${esc(dRow(T))}</small><b class="sv${P.saldo<0?" neg":""}">${rp(P.saldo)}</b><div class="s2"><span class="up">▲ ${rp(P.masuk)}</span><span class="dn">▼ ${rp(P.keluar)}</span></div><div class="s3">${aktif.length} tim main · ${jam} jam${sisa>0?` · sisa tagihan <b>${rp(sisa)}</b>`:aktif.length?" · semua lunas":""}</div>`;
   const now=new Date(),nowMin=(now.getHours()<7?now.getHours()+24:now.getHours())*60+now.getMinutes();
   const live=aktif.find(r=>{const a=slotMin(r.jam);return nowMin>=a&&nowMin<a+r.n*60});
   const nxt=aktif.find(r=>slotMin(r.jam)>nowMin);
@@ -1596,8 +1613,8 @@ function render(){
   $("#view-tim").hidden=S.tab!=="tim";
   $("#view-catatan").hidden=S.tab!=="catatan";
   $$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===S.tab));
-  const PH={laporan:["Laporan Keuangan","Ringkasan pemasukan, pengeluaran & saldo Sandaga Minisoccer 1"],tim:["Tim Main","Jadwal main dan status pembayaran"],catatan:["Catatan Saya","Pemasukan & pengeluaran yang kamu catat sendiri"]}[S.tab];
-  $("#phT").textContent=PH[0];$("#phS").textContent=PH[1];$("#phD").textContent=dLong(todayStr());
+  const PH={laporan:["Laporan Keuangan","Ringkasan pemasukan, pengeluaran, dan saldo"],tim:["Tim Main","Jadwal main dan status pembayaran"],catatan:["Catatan Saya","Pemasukan & pengeluaran yang kamu catat sendiri"]}[S.tab];
+  $("#phT").textContent=PH[0];$("#phS").textContent=PH[1];
   if(S.tab==="laporan")renderLaporan();else if(S.tab==="tim")renderTim();else renderCatatan();
 }
 
