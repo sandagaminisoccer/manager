@@ -1728,19 +1728,24 @@ function timDay(date,today,src=S.d){
   const hv=h=>h<7?h+24:h;
   const live_=list.filter(r=>!r.batal);
   const paidBy=new Map();live_.forEach(r=>paidBy.set(r,0));
+  const freeSet=new Set();
+  const fv=v=>{const t=String(v||"").trim().toLowerCase();return t.includes("free")||t.includes("gratis")};
+  const isFreeP=(it,n)=>parts(it,n).some(p=>p.metode==="Free")||fv(it["metode"+n])||fv(it["paymentStatus"+n])||(n===1&&fv(it.metode));
+  const cleanNm=v=>nm(String(v||"").replace(/\s*\(Booking\)\s*$/i,""));
   /* pembayaran dari catatan pemasukan: sama seperti admin (cocok nama + jam) */
   for(const it of Object.values(src.timPemasukan||{})){
     if(!it||it.tgl!==date||it.masukKe==="minuman")continue;
     const ket=String(it.ket||""),mj=/\((\d{1,2})[:.]?\d{0,2}\s*-/.exec(ket),jamP=mj?hv(parseInt(mj[1],10)):null;
-    const cands=[[nm(it.timNamaBersih||ket.replace(/\s*\(.*$/,"").replace(/^Pelunasan\s+/i,"")),Number(it.jumlah1!=null?it.jumlah1:it.jumlah||0)]];
-    if(it.timNama2)cands.push([nm(it.timNama2),Number(it.jumlah2||0)]);
-    for(const[n,amt]of cands){
-      if(!n||!(amt>0))continue;
+    const cands=[[cleanNm(it.timNamaBersih||ket.replace(/\s*\(.*$/,"").replace(/^Pelunasan\s+/i,"")),Number(it.jumlah1!=null?it.jumlah1:it.jumlah||0),isFreeP(it,1)]];
+    if(it.timNama2)cands.push([cleanNm(it.timNama2),Number(it.jumlah2||0),isFreeP(it,2)]);
+    for(const[n,amt,fr]of cands){
+      if(!n||!(amt>0||fr))continue;
       const tr=live_.filter(r=>nm(r.nama)===n||(r.nama2&&nm(r.nama2)===n));
       if(!tr.length)continue;
       let target=tr[0];
       if(jamP!=null)tr.forEach(r=>{const s0=hv(parseInt(r.jam,10));if(jamP>=s0&&jamP<s0+r.n)target=r});
-      paidBy.set(target,paidBy.get(target)+amt);
+      if(fr)freeSet.add(target);
+      if(amt>0)paidBy.set(target,paidBy.get(target)+amt);
     }
   }
   /* pelunasan member bulanan (alokasi per tanggal & jam) */
@@ -1755,6 +1760,7 @@ function timDay(date,today,src=S.d){
   }
   const calc=r=>{
     if(r.batal)return null;
+    if(freeSet.has(r))return{total:0,dp:0,lunasHari:0,bayar:0,sisa:0,lewat:date<today,gratis:true};
     const total=Math.max(0,r.tot-r.disk),dp=r.dp,lunasHari=paidBy.get(r)||0,bayar=dp+lunasHari;
     let sisa=Math.max(0,total-bayar);
     const lewat=date<today;               /* tanggal main sudah lewat = otomatis lunas (aturan admin) */
@@ -1766,6 +1772,7 @@ function timDay(date,today,src=S.d){
 /* status jadwal untuk tampilan sebulan: Lunas / Cancel (+ Belum lunas untuk yang belum dibayar penuh) */
 function timStatus(r,c,date,today){
   if(r.batal)return{k:"cancel",label:"Cancel",cls:"cx"};
+  if(c.gratis)return{k:"lunas",label:"Free",cls:"ok"};
   if(c.total>0&&c.sisa===0)return{k:"lunas",label:"Lunas",cls:"ok"};
   if(c.bayar>0)return{k:"belum",label:"Belum lunas",cls:"warn"};
   return{k:"belum",label:"Belum bayar",cls:date<=today?"warn":""};
@@ -1830,9 +1837,11 @@ function renderTim(){
     let payHtml="";
     if(c){
       const lunas=c.total>0&&c.sisa===0;
-      if(lunas)chips+=`<span class="chip ok">Lunas</span>`;
+      if(c.gratis)chips+=`<span class="chip ok">Free</span>`;
+      else if(lunas)chips+=`<span class="chip ok">Lunas</span>`;
       else if(c.bayar>0)chips+=`<span class="chip warn">Belum lunas</span>`;
       else chips+=`<span class="chip ${date<=today?"warn":""}">Belum bayar</span>`;
+      if(c.gratis)rows_+=`<div class="r tot"><span>Total harga</span><b>Free</b></div>`;
       const pct=c.total>0?Math.min(100,Math.round(c.bayar/c.total*100)):0;
       let rows_="";
       if(c.total>0)rows_+=`<div class="r tot"><span>Total harga${r.disk>0?" (diskon "+rp(r.disk)+")":""}</span><b>${rp(c.total)}</b></div>`;
