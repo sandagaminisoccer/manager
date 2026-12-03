@@ -1514,12 +1514,22 @@ function aggregate(ra,rb,src=S.d){
   const inM=d=>{if(typeof d!=="string"||d.length<10)return false;const k=d.slice(0,10);return k>=ra&&k<=rb};
   const addM=(b,met,amt)=>{if(!(amt>0))return;if(met==="Cash")b.c+=amt;else if(met!=="Free"&&met!=="Belum Bayar")b.n+=amt};
 
+  const seen0=new Set(); /* anti-dobel: catatan Rp 0 (Free/Belum Bayar) untuk tim+jam+tanggal yang sama hanya dihitung sekali */
   for(const it of Object.values(src.pemasukan||{})){
     if(!it||!inM(it.tgl))continue;
     const x=day(it.tgl),isMin=it.masukKe==="minuman",b=isMin?x.min:x.lap;
     let c=payCash(it,1)+payCash(it,2),n=payNon(it,1)+payNon(it,2);
     const kk=Number(it.totalKaosKaki||0),nmx=nonMets(it);
     if(!isMin&&kk>0){const m1=it.metode1||it.metode||"Cash";if(m1==="Cash")c+=kk;else if(m1!=="Free"&&m1!=="Belum Bayar"){n+=kk;if(!nmx.includes(m1))nmx.push(m1)}}
+    if(!isMin&&!(c+n>0)){
+      const k0=String(it.ket||""),mj0=/\((\d{1,2})[:.]?\d{0,2}\s*-/.exec(k0);
+      if(mj0){
+        const n0=nm(String(it.timNamaBersih||k0.replace(/\s*\(.*$/,"").replace(/^Pelunasan\s+/i,"")).replace(/\s*\(Booking\)\s*$/i,""));
+        const key0=String(it.tgl).slice(0,10)+"|"+n0+"|"+parseInt(mj0[1],10);
+        if(seen0.has(key0))continue;
+        seen0.add(key0);
+      }
+    }
     b.c+=c;b.n+=n;
     const title=it.timNamaBersih||it.ket||"Uang masuk";
     x.inL.push({tag:isMin?"Minuman":"Lapangan",cls:isMin?"t-min":"",title,sub:it.ket&&it.ket!==title?it.ket:"",amt:c+n,met:methodsOf(it),c,n,nm:nmx.join(" + ")});
