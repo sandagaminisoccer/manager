@@ -4,8 +4,8 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <title>MANAGER SANDAGA MINISOCCER</title>
-<meta name="theme-color" content="#f2f2f7" media="(max-width:1099px)"/>
-<meta name="theme-color" content="#0a1f40" media="(min-width:1100px)"/>
+<meta name="theme-color" content="#17616b" media="(max-width:599px)"/>
+<meta name="theme-color" content="#fff4e4" media="(min-width:600px)"/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/png" href="ikon-192.png"/>
 <link rel="apple-touch-icon" href="ikon-180.png"/>
@@ -1239,6 +1239,114 @@ body::before{
   .tabs{background:rgba(255,255,255,.92);border:1px solid var(--edge)}
   .tab[aria-selected=true]{background:rgba(16,48,95,.09);color:var(--navy-900)}
 }
+
+/* ======================================================================
+   v14 — "FINTECH TEAL". Hanya tampilan (JS/data/Firebase tidak diubah).
+   Teal #17616b + krem hangat, kartu putih lembut, dock bawah dengan
+   tombol bulat tengah (+) di HP, kartu saldo teal bergaya kartu bank.
+   ====================================================================== */
+:root{
+  --navy-950:#0d3a42;--navy-900:#124c55;--navy-800:#17616b;--navy-700:#1f7a86;
+  --cyan:#4fb3bf;--gold:#f0a53a;--gold-soft:#ffd08a;
+  --ink:#10303a;--muted:#6a8188;--paper:#fff4e4;--line:#e3ecec;--edge:rgba(23,97,107,.1);
+  --in:#1b8a6b;--in-soft:#e1f4ee;--out:#d4474f;--out-soft:#fdebec;
+  --ios-blue:#17616b;--ios-fill:rgba(23,97,107,.08);--ios-sep:rgba(23,97,107,.1);
+  --display:'Plus Jakarta Sans',system-ui,'Segoe UI',Roboto,sans-serif;
+  --shadow-s:0 1px 2px rgba(18,76,85,.04),0 10px 26px -16px rgba(18,76,85,.28);
+}
+html{background:#fff4e4}
+body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent 70%),radial-gradient(60% 40% at 0% 100%,#fddfb8 0,transparent 72%),linear-gradient(180deg,#fff6e9,#fdeed9);background-size:auto;background-position:0 0}
+.pagehead h2,.card h2,.empty b,.mt,.slot-time b,.pick,.tsum b{color:var(--navy-900)}
+.pagehead h2{font-weight:800;letter-spacing:-.03em}
+
+/* kartu: putih, sudut besar, tanpa garis */
+.card,.slot,.range,.nav,.mrow,.note,.tsum div,.stats>div,.dn-card{border:0;box-shadow:var(--shadow-s);border-radius:22px}
+.mrow,.note,.tsum div,.stats>div,.nav{border-radius:18px}
+.slot::before,.mrow::before{width:4px;border-radius:0 4px 4px 0;top:14px;bottom:14px}
+.slot.now,.slot.now:has(.chip){box-shadow:0 0 0 2px var(--navy-800),var(--shadow-s)}
+.slot.now::before{background:var(--navy-800)}
+.mday em,.chip.live{background:var(--navy-800);color:#fff}
+
+/* kontrol */
+.seg{background:rgba(23,97,107,.1);border-radius:16px}
+.seg button{border-radius:13px}
+.seg button[aria-pressed=true],.chip-btn[aria-pressed=true],.filters button[aria-pressed=true]{background:var(--navy-800);border-color:var(--navy-800);color:#fff;box-shadow:0 8px 16px -10px rgba(23,97,107,.9)}
+.chip-btn,.filters button{background:#fff;border:0;box-shadow:var(--shadow-s);color:var(--navy-800)}
+.nav>button{color:var(--navy-800)}
+.chip.mem{background:#dff1f2;color:#14525b}
+.tag{background:#e3f1f1;color:var(--navy-800);border-radius:999px}
+.tag.t-adm{background:#efe7fb;color:#5b2a8a}.tag.t-mgr{background:#fff0d6;color:#7a5200}
+.bar i{background:var(--navy-800)}
+.tbl tfoot td{background:#f1f8f8;border-top-color:var(--navy-800)}
+.tbl tr[data-act=pickday]:hover{background:#eef7f7}
+
+/* kartu saldo ala kartu bank */
+.hero,.hwrap>.hero{border-radius:28px;color:#fff;
+  background:radial-gradient(circle at 100% 0,rgba(255,255,255,.11) 0 34%,transparent 34.4%),radial-gradient(circle at 0 100%,rgba(255,255,255,.08) 0 28%,transparent 28.4%),linear-gradient(155deg,#1b6f7a 0%,#145560 100%);
+  box-shadow:0 22px 38px -22px rgba(20,85,96,.85)}
+.hero svg.pitch{display:none}
+.hero-period{color:#bfe0e3}
+.hero .state{background:rgba(255,255,255,.16);color:#fff}
+.hero .state.pos{background:rgba(143,240,214,.2);color:#9ff3dd}
+.sal label{color:#bfe0e3}
+.sal b sup{color:#ffd08a}
+.hs{background:rgba(255,255,255,.1);border:0;border-radius:18px}
+.hs .ico,.kpi-h .ico{border-radius:50%}
+.hero-xls{background:#fff;color:var(--navy-800)}
+.kpi .ico{background:var(--in-soft)}.kpi.out .ico{background:var(--out-soft)}
+
+/* tombol utama */
+.act{border-radius:16px;box-shadow:none;font-weight:700}
+.act.in{background:var(--navy-800)}.act.out{background:#fff;color:var(--out);box-shadow:var(--shadow-s)}
+.save,.save.out{border-radius:16px;min-height:54px;background:var(--navy-800);box-shadow:0 14px 22px -14px rgba(23,97,107,.9)}
+.save.out{background:var(--out);box-shadow:0 14px 22px -14px rgba(212,71,79,.8)}
+
+/* lembar isian */
+.sheet-box{border-radius:30px 30px 0 0}
+.sheet-bg{background:rgba(13,58,66,.5)}
+.fld input,.fld select,.money,.mets button{border:1px solid #d6e3e4;border-radius:14px;background:#fff}
+.fld input:focus,.fld select:focus,.money:focus-within{border-color:var(--navy-800);outline:3px solid rgba(23,97,107,.15)}
+.mets button[aria-pressed=true]{border-color:var(--navy-800);background:#e3f1f1;color:var(--navy-800)}
+.typeseg button{border-width:1.5px;border-radius:14px}
+.dlg-box{border-radius:26px}
+
+/* ---------- HP: header teal + dock bawah dengan tombol bulat tengah ---------- */
+.fab{display:none}
+@media (max-width:599px){
+  .top{background:linear-gradient(160deg,#1b6f7a,#124c55);color:#fff;border:0;border-radius:0 0 28px 28px;padding:calc(12px + var(--safe-t)) 18px 16px;box-shadow:0 14px 26px -18px rgba(13,58,66,.9)}
+  .brand h1{color:#fff;font-size:19px;font-weight:800}
+  .brand small{color:#bfe0e3}
+  .brand img{filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+  .net{background:rgba(255,255,255,.16);color:#e6f4f5}
+  .pagehead{margin:18px 4px 14px}
+  .pagehead h2{font-size:26px}
+  .hero{text-align:center;padding:22px 18px 18px}
+  .hero-top{justify-content:center;gap:8px}
+  .sal b{font-size:clamp(32px,10vw,46px);text-align:center}
+  .hero-split{text-align:left}
+  .hs b{font-size:clamp(14px,4vw,18px)}
+
+  .tabs{left:0;right:0;bottom:0;padding:10px 8px calc(10px + var(--safe-b));border:0;border-radius:28px 28px 0 0;background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -14px 34px -16px rgba(18,76,85,.35);align-items:flex-end}
+  .tab,.tab.dl,.tab.dl[hidden]{display:flex!important;flex:1;min-width:0;background:none;color:#8a9ca1;font-size:11px;font-weight:600;border-radius:14px;padding:4px 2px}
+  .tab svg{width:23px;height:23px;stroke-width:1.9}
+  .tab[aria-selected=true]{background:none;color:var(--navy-800);font-weight:800}
+  .tab[aria-selected=true] svg{stroke-width:2.3}
+  .tab.dl{color:#8a9ca1}
+  .fab{display:flex;flex:none;align-items:center;justify-content:center;width:62px;height:62px;margin:-34px 6px 0;padding:0;border:0;border-radius:50%;background:linear-gradient(160deg,#1f7a86,#124c55);color:#fff;box-shadow:0 0 0 6px #fff,0 14px 22px -8px rgba(18,76,85,.75);transition:transform .15s}
+  .fab svg{width:28px;height:28px;stroke-width:2.6}
+  .fab:active{transform:scale(.94)}
+  .app{padding-bottom:calc(120px + var(--safe-b))}
+  .toast{bottom:calc(112px + var(--safe-b))}
+}
+@media (min-width:600px){
+  /* dock samping: ubin mint, yang aktif teal */
+  .tab svg{background:#e3f1f1;color:var(--navy-800)}
+  .tab[aria-selected=true] svg{background:var(--navy-800);color:#fff;box-shadow:0 10px 18px -10px rgba(23,97,107,.95)}
+  .tab.dl svg{background:#ffe9c9;color:#9a5a10}
+  .tabs{border-radius:34px;box-shadow:0 20px 40px -24px rgba(18,76,85,.55)}
+  .top::before{background:rgba(255,246,233,.88)}
+}
+@media (min-width:900px){.side-card{background:var(--navy-900)}.side-card:hover{background:var(--navy-800)}}
 </style>
 </head>
 <body>
@@ -1254,6 +1362,7 @@ body::before{
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Laporan</button>
       <button class="tab" role="tab" data-act="tab" data-v="tim" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m12 8 3.5 2.5-1.3 4.1H9.8l-1.3-4.1zM12 3v5M20.5 9.5 15.5 10.5M3.5 9.5l5 1M17 19l-2.8-4.4M7 19l2.8-4.4"/></svg>Tim Main</button>
+      <button type="button" class="fab" data-act="add" data-t="pemasukan" title="Catat transaksi" aria-label="Catat transaksi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button class="tab" role="tab" data-act="tab" data-v="catatan" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h3"/></svg>Catatan Saya</button>
       <button class="tab dl" type="button" data-act="excel" title="Unduh laporan Excel" aria-label="Unduh Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Unduh Excel</button>
