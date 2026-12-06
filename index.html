@@ -2874,18 +2874,8 @@ async function exportExcel(){
     pdRows.push([{v:"TOTAL",s:tN},{v:"",s:tNb},...tC_.map((n,i)=>F("CDE"[i],n,nb)),F("F",tDpp,nb),F("G",tPj,st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}))]);}
     const pdHt={...BAN_HT,3:30,[pdRows.length-1]:24};
 
-    /* 9. Laporan Pajak: format laporan per jam sewa (tarif sudah termasuk pajak), seperti contoh laporan untuk dinas */
+    /* 9. Laporan Pajak: rincian PEMASUKAN ASLI per tanggal (uang lapangan + DP booking + pelunasan member), sama dasarnya dengan sheet Pajak; tarif, "include pajak" dan "kena pajak?" ikut sheet Pajak */
     const lpLo=harian?S.date:ra,lpHi0=harian?S.date:rb,lpToday=todayStr(),lpHi=lpHi0<lpToday?lpHi0:lpToday;
-    const lpHours={};
-    for(const r of timL){
-      if(r.batal||r.extra||r.d>lpHi)continue;
-      for(let k=0;k<r.n;k++){
-        const hj=r.idx>=0?SLOTS[r.idx+k]:r.jam;if(!hj)continue;
-        let h=hargaLap(r.d,hj,r.tipe,r.nama);if(r.spar)h=Math.round(h/2);
-        if(!(h>0))continue;
-        (lpHours[r.d]||(lpHours[r.d]=[])).push({jam:hj,h});
-      }
-    }
     const lpHead=st({fill:NAVY,c:"FFFFFF",b:1,bd:1,h:"center",wrap:1}),lpHeadL=st({fill:NAVY,c:"FFFFFF",b:1,bd:1,indent:1});
     const lpLbl=st({b:1,indent:1}),lpIn=st({fill:"FFF3C4",c:"1D5099",b:1,bd:1,indent:1}),lpHint=st({i:1,c:MUT,indent:1});
     const dayBg="EEF3FA",lpDd=st({bd:1,fmt:"dd/mm/yyyy",h:"center",b:1,fill:dayBg}),lpDl=st({bd:1,b:1,indent:1,fill:dayBg}),lpDn=st({bd:1,fmt:"#,##0",b:1,fill:dayBg}),lpDe=st({bd:1,fill:dayBg});
@@ -2894,19 +2884,25 @@ async function exportExcel(){
       [{v:"Alamat",s:lpLbl},{v:"Jln. Singakarsa - Pandai Muka",s:lpIn}],
       [{v:"Owner",s:lpLbl},{v:"Putri Noor Sandaga",s:lpIn}],
       [{v:"No NPWP",s:lpLbl},{v:"",s:lpIn}],
-      [{v:"Tarif pajak",s:lpLbl},{v:TARIF,s:iPct}],
+      [{v:"Tarif pajak",s:lpLbl},{f:"Pajak!B6",v:TARIF,s:iPct}],
       [],
-      [{v:"Tanggal",s:lpHead},{v:"Uraian",s:lpHeadL},{v:"Tarif (Include Pajak)",s:lpHead},{v:"Jumlah",s:lpHead},{v:"DPP",s:lpHead},{f:'"Pajak "&TEXT($B$7,"0%")',v:"Pajak "+Math.round(TARIF*100)+"%",s:lpHead}]];
+      [{v:"Tanggal",s:lpHead},{v:"Uraian",s:lpHeadL},{v:"Pemasukan (Rp)",s:lpHead},{v:"Jumlah",s:lpHead},{v:"DPP",s:lpHead},{f:'"Pajak "&TEXT($B$7,"0%")',v:"Pajak "+Math.round(TARIF*100)+"%",s:lpHead}]];
     const lpFirst=lp.length+1;let lpJml=0,lpDppT=0,lpPjkT=0;
     if(lpLo>lpHi)lp.push([{v:"",s:lpNoD},{v:"Belum ada jadwal yang berlalu pada periode ini",s:lpNo},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD}]);
-    for(let d=lpLo;d<=lpHi;d=addDays(d,1)){
-      const hs=(lpHours[d]||[]).sort((a,b)=>slotMin(a.jam)-slotMin(b.jam));
-      if(!hs.length){lp.push([{v:serial(d),s:lpNoD},{v:timL.some(r=>r.d===d&&!r.batal&&!r.extra)?"TIDAK ADA PENDAPATAN (GRATIS)":"TIDAK ADA YANG BOOK",s:lpNo},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD}]);continue}
-      const dayRow=lp.length+1,sumD=hs.reduce((a,x)=>a+x.h,0);lpJml+=sumD;
-      lp.push([{v:serial(d),s:lpDd},{v:"Pendapatan sewa lapangan",s:lpDl},{v:"",s:lpDe},{f:`SUM(C${dayRow+1}:C${dayRow+hs.length})`,v:sumD,s:lpDn},{v:"",s:lpDe},{v:"",s:lpDe}]);
-      for(const x of hs){
-        const rw=lp.length+1,pj=x.h*TARIF;lpDppT+=x.h-pj;lpPjkT+=pj;
-        lp.push([{v:"",s:lpHe},{v:"Pukul "+jamFmt(x.jam),s:lpHl},{v:x.h,s:lpHn},{v:"",s:lpHe},{f:`C${rw}-F${rw}`,v:x.h-pj,s:lpHn},{f:`C${rw}*$B$7`,v:pj,s:pTax}]);
+    const LP_TAG={"Lapangan":0,"DP booking":1,"Member":2};
+    for(let d=lpLo;d<=lpHi0;d=addDays(d,1)){
+      const es=(D[d]?D[d].inL:[]).filter(l=>l.tag in LP_TAG&&Number(l.amt)>0);
+      if(!es.length){
+        if(d>lpToday)continue;
+        lp.push([{v:serial(d),s:lpNoD},{v:timL.some(r=>r.d===d&&!r.batal&&!r.extra)?"TIDAK ADA PEMASUKAN SEWA":"TIDAK ADA YANG BOOK",s:lpNo},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD}]);continue}
+      const dayRow=lp.length+1,sumD=es.reduce((a,x)=>a+Number(x.amt),0);lpJml+=sumD;
+      lp.push([{v:serial(d),s:lpDd},{v:"Pendapatan sewa lapangan",s:lpDl},{v:"",s:lpDe},{f:`SUM(C${dayRow+1}:C${dayRow+es.length})`,v:sumD,s:lpDn},{v:"",s:lpDe},{v:"",s:lpDe}]);
+      for(const x of es){
+        const rw=lp.length+1,k=LP_TAG[x.tag],amt=Number(x.amt),dpp=kenaOf[k]?amt:0,pj=dpp*TARIF;lpDppT+=dpp;lpPjkT+=pj;
+        const kc=`Pajak!$C$${10+k}`;
+        lp.push([{v:"",s:lpHe},{v:x.tag+" · "+x.title+(x.sub?" · "+x.sub:""),s:lpHl},{v:amt,s:lpHn},{v:"",s:lpHe},
+          {f:`IF(${kc}="Ya",IF(Pajak!$B$7="Ya",C${rw}/(1+Pajak!$B$6),C${rw}),0)`,v:dpp,s:lpHn},
+          {f:`E${rw}*Pajak!$B$6`,v:pj,s:pTax}]);
       }
     }
     {const e=lp.length,fx=e>=lpFirst&&(lpJml>0),nb=st({fill:LINE_BG,b:1,bd:"total",fmt:"#,##0"});
