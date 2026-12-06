@@ -2886,8 +2886,8 @@ async function exportExcel(){
     const lp=[...banner(6,"LAPORAN KEUANGAN SANDAGA MINISOCCER 1"),
       [{v:"Alamat",s:lpLbl},{v:"Jln. Singakarsa - Pandai Muka",s:lpIn}],
       [{v:"Owner",s:lpLbl},{v:"Putri Noor Sandaga",s:lpIn}],
-      [{v:"No NPWP",s:lpLbl},{v:"",s:lpIn},{v:"← isi sendiri",s:lpHint}],
-      [{v:"Tarif pajak",s:lpLbl},{v:TARIF,s:iPct},{v:"Tarif sudah termasuk pajak. Pajak = tarif × persen ini, DPP = tarif − pajak (cara sama dengan contoh laporan)",s:lpHint}],
+      [{v:"No NPWP",s:lpLbl},{v:"",s:lpIn}],
+      [{v:"Tarif pajak",s:lpLbl},{v:TARIF,s:iPct}],
       [],
       [{v:"Tanggal",s:lpHead},{v:"Uraian",s:lpHeadL},{v:"Tarif (Include Pajak)",s:lpHead},{v:"Jumlah",s:lpHead},{v:"DPP",s:lpHead},{f:'"Pajak "&TEXT($B$7,"0%")',v:"Pajak "+Math.round(TARIF*100)+"%",s:lpHead}]];
     const lpFirst=lp.length+1;let lpJml=0,lpDppT=0,lpPjkT=0;
