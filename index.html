@@ -2564,7 +2564,7 @@ function drawingXml(logo,charts,sig){
   }
   (charts||[]).forEach((c,i)=>{
     const id=10+i,rid=`rId${(logo?1:0)+(sig?1:0)+1+i}`;
-    x+=`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${c.c1}</xdr:col><xdr:colOff>${(c.o1||0)*E}</xdr:colOff><xdr:row>${c.r1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${c.c2}</xdr:col><xdr:colOff>${(c.o2||0)*E}</xdr:colOff><xdr:row>${c.r2}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="Grafik ${i+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" r:id="${rid}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;
+    x+=`<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${c.c1}</xdr:col><xdr:colOff>${(c.o1||0)*E}</xdr:colOff><xdr:row>${c.r1}</xdr:row><xdr:rowOff>${(c.ro1||0)*E}</xdr:rowOff></xdr:from><xdr:to><xdr:col>${c.c2}</xdr:col><xdr:colOff>${(c.o2||0)*E}</xdr:colOff><xdr:row>${c.r2}</xdr:row><xdr:rowOff>${(c.ro2||0)*E}</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="Grafik ${i+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" r:id="${rid}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;
   });
   return x+`</xdr:wsDr>`;
 }
@@ -2689,7 +2689,7 @@ async function exportExcel(){
     const tR=st({fill:RED_BG,c:RED,b:1,bd:"total",indent:1}),tRn=st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}),tRb=st({fill:RED_BG,bd:"total"});
     const sNote=st({i:1,c:MUT,indent:3}),sNoteN=st({i:1,c:MUT,fmt:"#,##0"});
     const pc=(v,t)=>t>0?v/t:0;
-    const sumRows=[...banner(18,"LAPORAN KEUANGAN"),[],
+    const sumRows=[...banner(5,"LAPORAN KEUANGAN"),[],
       [{v:"PEMASUKAN",s:hG},{v:"Jumlah (Rp)",s:hGr},{v:"Porsi",s:hGr}],
       ...[["Uang lapangan",P.lap],["DP booking",P.dp],["Pelunasan member",P.mem],["Penjualan minuman",P.min],["Pemasukan manajer",P.mgr]].map(([l,v],i)=>[{v:l,s:sLbl},{v,s:sNum},{f:`IF($B$11>0,B${6+i}/$B$11,0)`,v:pc(v,P.masuk),s:sPct}]),
       [{v:"Total pemasukan",s:tG},{f:"SUM(B6:B10)",v:P.masuk,s:tGn},{v:"",s:tGb}],
@@ -2702,7 +2702,7 @@ async function exportExcel(){
       []];
     const sbg=P.saldo<0?RED:P.saldo>0?GRN:NAVY;
     sumRows.push([{v:"SALDO BERSIH",s:st({fill:sbg,c:"FFFFFF",b:1,sz:13,indent:1})},{f:"B11-B18",v:P.saldo,s:st({fill:sbg,c:"FFFFFF",b:1,sz:13,fmt:"#,##0;-#,##0"})},{v:"",s:st({fill:sbg})}]);
-    const sumHt={...BAN_HT,[sumRows.length-1]:24};
+    const sumHt={...BAN_HT,3:10.5,[sumRows.length-1]:24};   /* baris 4 = jarak 14 px */
     sumRows.push([]);
     const cmpRow=sumRows.length+2;   /* nomor baris Excel untuk "Pemasukan" di tabel perbandingan */
     sumRows.push([{v:"PERBANDINGAN (untuk grafik)",s:st({fill:NAVY,c:"FFFFFF",b:1,bd:1,indent:1})},{v:"Jumlah (Rp)",s:st({fill:NAVY,c:"FFFFFF",b:1,bd:1,h:"right"})},{v:"",s:st({fill:NAVY,bd:1})}]);
@@ -2746,14 +2746,15 @@ async function exportExcel(){
     /* 4. Tim Main: daftar tim yang main + status DP, sparing, metode pembayaran */
     const timL=buildTimExport(harian?S.date:ra,harian?S.date:rb);
     const tC=st({bd:1,h:"center"}),tL=st({bd:1,indent:1}),tLb=st({bd:1,indent:1,b:1}),tD=st({bd:1,fmt:"dd/mm/yyyy",h:"center"}),tM=st({bd:1,fmt:"#,##0"}),
-      tYa=st({bd:1,h:"center",b:1,c:GRN,fill:GRN_BG}),tTd=st({bd:1,h:"center",c:MUT}),tSp=st({bd:1,h:"center",b:1,c:"7A5200",fill:"FFF1CC"}),tCx=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG}),tWrap=st({bd:1,indent:1,wrap:1});
+      tYa=st({bd:1,h:"center",b:1,c:GRN,fill:GRN_BG}),tTd=st({bd:1,h:"center",c:MUT}),tSp=st({bd:1,h:"center",b:1,c:"7A5200",fill:"FFF1CC"}),tCx=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG}),tWrap=st({bd:1,indent:1,wrap:1}),
+      tMem=st({bd:1,h:"center",b:1,c:"1D5099",fill:"E6EEF9"}),tNon=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG});   /* kolom Tipe: Member biru, Non-Member merah */
     const tim=[...banner(12,"JADWAL TIM MAIN"),[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Jam",s:hN},{v:"Nama Tim",s:hNl},{v:"Lawan Sparing",s:hNl},{v:"Tipe",s:hN},{v:"DP",s:hN},{v:"Nominal DP (Rp)",s:hIn},{v:"Sparing",s:hN},{v:"Metode Pembayaran",s:hN},{v:"Catatan",s:hN},{v:"Alasan Batal",s:hNl}]];
     let nTim=0,nDpY=0,nSpr=0,sumDp=0;
     for(const r of timL){
       const ya=r.dp>0,met=[...new Set([r.mDp,...r.mets].filter(Boolean))].join(" + ");
       const jamTxt=jamFmt(r.jam)+" - "+jamFmt(SLOTS[r.idx+r.n]||"02:00")+(r.n>1?` (${r.n} jam)`:"");
       if(!r.batal){nTim++;if(ya){nDpY++;sumDp+=r.dp}if(r.spar)nSpr++}
-      tim.push([{v:serial(r.d),s:tD},{v:HARI[parseD(r.d).getDay()],s:tC},{v:jamTxt,s:tC},{v:r.nama,s:tLb},{v:r.lawan||"",s:tL},{v:r.tipe,s:tC},
+      tim.push([{v:serial(r.d),s:tD},{v:HARI[parseD(r.d).getDay()],s:tC},{v:jamTxt,s:tC},{v:r.nama,s:tLb},{v:r.lawan||"",s:tL},{v:r.tipe,s:r.tipe==="Member"?tMem:tNon},
         {v:ya?"Ya":"Tidak",s:ya?tYa:tTd},{v:ya?r.dp:"",s:tM},{v:r.spar?"Sparing":"Tidak",s:r.spar?tSp:tTd},
         {v:met||(r.batal?"-":"Belum ada pembayaran"),s:tC},{v:r.batal?"Dibatalkan":(r.extra?"Tim tambahan member":""),s:r.batal?tCx:tC},{v:r.batal?(r.alasan||"-"):"",s:tWrap}]);
     }
@@ -2994,18 +2995,19 @@ async function exportExcel(){
 
     const nDay=per.length-5;
     const charts=[
-      {c1:4,o1:0,r1:3,c2:10,o2:50,r2:13,xml:chartTotals(cmpRow,[P.masuk,P.keluar])},
-      {c1:11,o1:0,r1:3,c2:17,o2:50,r2:13,xml:chartDonut(["Uang lapangan","DP booking","Pelunasan member","Penjualan minuman","Pemasukan manajer"],[P.lap,P.dp,P.mem,P.min,P.mgr])}
+      /* kolom D & E = lebar grafik + jarak 14 px; tinggi tabel 488 px dibagi 2 grafik (237 px) + jarak 14 px */
+      {c1:3,o1:14,r1:4,ro1:0,c2:4,o2:0,r2:13,ro2:21,xml:chartTotals(cmpRow,[P.masuk,P.keluar])},
+      {c1:4,o1:14,r1:4,ro1:0,c2:5,o2:0,r2:13,ro2:21,xml:chartDonut(["Uang lapangan","DP booking","Pelunasan member","Penjualan minuman","Pemasukan manajer"],[P.lap,P.dp,P.mem,P.min,P.mgr])}
     ];
     if(nDay>0){
       const dd=[],mm=[],kk=[];
       for(const r of per.slice(4,4+nDay)){dd.push(r[0].v);mm.push(r[2].v);kk.push(r[3].v)}
-      charts.push({c1:4,o1:0,r1:14,c2:17,o2:50,r2:25,xml:chartDaily(nDay,dd,mm,kk)});
+      charts.push({c1:3,o1:14,r1:14,ro1:11,c2:5,o2:0,r2:24,ro2:0,xml:chartDaily(nDay,dd,mm,kk)});
     }
     /* warna tab tiap sheet (urut sesuai daftar sheet di bawah) */
     const TAB_WARNA=["0E8A5F","2E7D32","1565C0","546E7A","7CB342","EF6C00","6A1B9A","C4262F","F9A825","00838F","AD1457"];
     const sheets=[
-      ["Ringkasan",sheetXml(sumRows,{widths:[36,20,14],ht:sumHt,freeze:3,land:true,drawing:true})],
+      ["Ringkasan",sheetXml(sumRows,{widths:[34,18,12,66,66],ht:sumHt,freeze:3,land:true,drawing:true})],
       ["Buku Kas",bukuSheet(false)],
       ["Buku Bank",bukuSheet(true)],
       ["Rincian",sheetXml(det,{widths:[13,17,13,52,18,16,16],ht:detHt,freeze:4,filter:`A4:G${lastData}`,land:true,drawing:!!logo})],
