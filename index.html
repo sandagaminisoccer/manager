@@ -2629,10 +2629,11 @@ function buildTimExport(lo,hi){
     const c=[[nm(it.timNamaBersih||ket.replace(/\s*\(.*$/,"").replace(/^Pelunasan\s+/i,"")),1,Number(it.jumlah1!=null?it.jumlah1:it.jumlah||0)]];
     if(it.timNama2)c.push([nm(it.timNama2),2,Number(it.jumlah2||0)]);
     for(const[n,k,amt]of c){
-      if(!n||!(amt>0))continue;
+      const mm=mOf(it,k);
+      if(!n||!(amt>0||mm.length))continue;
       const tr=rows.filter(r=>r.d===it.tgl&&nm(r.nama)===n);if(!tr.length)continue;
       const tg=(jamP!=null&&tr.find(r=>hv(parseInt(r.jam,10))===jamP))||tr[0];
-      tg.mets.push(...mOf(it,k));
+      tg.mets.push(...mm);
     }
   }
   for(const rec of Object.values(S.d.pelunasan||{})){
@@ -2668,10 +2669,15 @@ async function exportExcel(){
     try{const r=await fetch("logo.png");if(r.ok){const u=new Uint8Array(await r.arrayBuffer());if(u[0]===0x89&&u[1]===0x50){const dv=new DataView(u.buffer);logo={bytes:u,w:dv.getUint32(16),h:dv.getUint32(20)}}}}catch(_){}
     /* cadangan: kalau logo.png gagal diambil (mis. sinyal lemah), pakai gambar logo yang sudah tampil di aplikasi */
     if(!logo){try{const im=document.querySelector('img[src="logo.png"]');if(im&&im.complete&&im.naturalWidth>0){const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);const bl=await new Promise(r=>cv.toBlob(r,"image/png"));if(bl){const u=new Uint8Array(await bl.arrayBuffer());logo={bytes:u,w:cv.width,h:cv.height}}}}catch(_){}}
+    /* akhir periode sebenarnya (repRange selalu memakai tanggal 31) dan hari per kelompok untuk simulasi pajak */
+    const perHi=S.mode==="kustom"?rb:ra.slice(0,8)+String(new Date(+ra.slice(0,4),+ra.slice(5,7),0).getDate()).padStart(2,"0");
+    const simDays=[0,0,0];
+    for(let d=ra;d<=perHi;d=addDays(d,1)){const w=parseD(d).getDay();simDays[w>=1&&w<=4?0:w===5?1:2]++}
+    const _t=todayStr(),asOf=(!harian&&ra<=_t&&perHi>_t)?"  ·  data s.d. "+_t.slice(8)+"/"+_t.slice(5,7)+"/"+_t.slice(0,4):"";
     const NAVY="0A1F40",GOLD="E8AE2A",GRN="0E8A5F",RED="C4262F",GRN_BG="E3F5EC",RED_BG="FDEAEC",GRN_SF="F4FBF8",RED_SF="FFF6F7",MUT="62748C",LINE_BG="E8EEF7";
     const Y=mkStyles(),st=Y.st;
     const sBan=st({fill:NAVY,c:"FFFFFF"}),sTitle=st({fill:NAVY,c:"FFFFFF",b:1,sz:17,indent:7}),sSub=st({fill:NAVY,c:"C3D3EA",sz:11,indent:7}),sGold=st({fill:GOLD});
-    const banner=(n,ttl)=>{const f=s=>Array.from({length:n-1},()=>({v:"",s}));return[[{v:ttl||"LAPORAN KEUANGAN",s:sTitle},...f(sBan)],[{v:"Sandaga Minisoccer 1  ·  Periode: "+label,s:sSub},...f(sBan)],Array.from({length:n},()=>({v:"",s:sGold}))]};
+    const banner=(n,ttl)=>{const f=s=>Array.from({length:n-1},()=>({v:"",s}));return[[{v:ttl||"LAPORAN KEUANGAN",s:sTitle},...f(sBan)],[{v:"Sandaga Minisoccer 1  ·  Periode: "+label+asOf,s:sSub},...f(sBan)],Array.from({length:n},()=>({v:"",s:sGold}))]};
     const BAN_HT={0:34,1:22,2:4};
     const money="#,##0;[Red]-#,##0";
 
@@ -2727,7 +2733,7 @@ async function exportExcel(){
     const detHt={...BAN_HT,3:26,[det.length-1]:24};
 
     /* 3. Per hari */
-    const hP=[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Masuk (Rp)",s:hIn},{v:"Keluar (Rp)",s:hOut},{v:"Saldo (Rp)",s:hN}];
+    const hP=[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Masuk (Rp)",s:hIn},{v:"Keluar (Rp)",s:hOut},{v:"Selisih (Rp)",s:hN}];
     const pd=st({bd:1,fmt:"dd/mm/yyyy",h:"center"}),ph=st({bd:1,h:"center",c:MUT}),pi=st({bd:1,fmt:"#,##0",c:GRN,b:1,fill:GRN_SF}),po=st({bd:1,fmt:"#,##0",c:RED,b:1,fill:RED_SF}),ps=st({bd:1,fmt:money,b:1});
     const per=[...banner(5,"LAPORAN PER HARI"),hP];
     for(const d of dates){const t=totals(D[d]);if(!t.masuk&&!t.keluar)continue;per.push([{v:serial(d),s:pd},{v:HARI[parseD(d).getDay()],s:ph},{v:t.masuk,s:pi},{v:t.keluar,s:po},{f:`C${per.length+1}-D${per.length+1}`,v:t.saldo,s:ps}])}
@@ -2799,6 +2805,7 @@ async function exportExcel(){
 
     /* 7. Pajak: hitungan PBJT Jasa Kesenian dan Hiburan (Kab. Hulu Sungai Selatan), semua pakai rumus Excel. Objek pajak = sewa lapangan (lapangan, DP, pelunasan member) */
     const TARIF=0.1;   /* Perda Kab. HSS No. 9 Tahun 2023 Pasal 28: 10% */
+    const NPWP="";   /* isi nomor NPWP di sini supaya tampil otomatis di sheet Lap Pajak */
     const iNum=st({fill:"FFF3C4",c:"1D5099",b:1,bd:1,fmt:"#,##0"}),iPct=st({fill:"FFF3C4",c:"1D5099",b:1,bd:1,fmt:"0.0%",h:"center"}),iTxt=st({fill:"FFF3C4",c:"1D5099",b:1,bd:1,h:"center"});
     const pNote=st({i:1,c:MUT,indent:1}),pBold=st({bd:1,fmt:"#,##0",b:1}),pTax=st({bd:1,fmt:"#,##0",b:1,c:RED,fill:RED_SF});
     const nvH=(a,b,c)=>[{v:a,s:hNl},{v:b,s:hN},{v:c||"",s:hNl},{v:"",s:hNl},{v:"",s:hNl},{v:"",s:hNl}];
@@ -2842,8 +2849,8 @@ async function exportExcel(){
     pjk.push(nvH("SIMULASI POTENSI (harga non-member)","Nilai","Isi sesuai kondisi sebenarnya"));
     pjk.push([{v:"Keterisian jam (100% = semua jam terjual)",s:sLbl},{v:1,s:iPct}]);
     pjk.push([]);
-    pjk.push([{v:"KELOMPOK HARI",s:hNl},{v:"Hari / bulan",s:hN},{v:"Omzet / hari (Rp)",s:hN},{v:"Pajak / hari (Rp)",s:hOut},{v:"Omzet / bulan (Rp)",s:hN},{v:"Pajak / bulan (Rp)",s:hOut}]);
-    const dflt=[17,4,9];let sb=0,sO=0,sP=0;
+    pjk.push([{v:"KELOMPOK HARI",s:hNl},{v:"Jumlah hari",s:hN},{v:"Omzet / hari (Rp)",s:hN},{v:"Pajak / hari (Rp)",s:hOut},{v:"Omzet / bulan (Rp)",s:hN},{v:"Pajak / bulan (Rp)",s:hOut}]);
+    const dflt=simDays;let sb=0,sO=0,sP=0;
     grp.forEach(([g,a,b,sl],i)=>{
       const r=36+i,om=sl.reduce((q,x)=>q+x[1]*x[2]*1000,0),pjh=om*TARIF;
       sb+=dflt[i];sO+=om*dflt[i];sP+=pjh*dflt[i];
@@ -2873,6 +2880,9 @@ async function exportExcel(){
     {const e=pdRows.length,fx=e>=5,nb=st({fill:LINE_BG,b:1,bd:"total",fmt:"#,##0"}),F=(c,val,sty)=>fx?{f:`SUM(${c}5:${c}${e})`,v:val,s:sty}:{v:val,s:sty};
     pdRows.push([{v:"TOTAL",s:tN},{v:"",s:tNb},...tC_.map((n,i)=>F("CDE"[i],n,nb)),F("F",tDpp,nb),F("G",tPj,st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}))]);}
     const pdHt={...BAN_HT,3:30,[pdRows.length-1]:24};
+    const pdLast=pdRows.length-1;
+    pdRows.push([]);
+    pdRows.push([{v:"Catatan: pemasukan sewa dicatat pada tanggal uang diterima (DP pada tanggal DP dibayar).",s:pNote}]);
 
     /* 9. Laporan Pajak: rincian PEMASUKAN ASLI per tanggal (uang lapangan + DP booking + pelunasan member), sama dasarnya dengan sheet Pajak; tarif, "include pajak" dan "kena pajak?" ikut sheet Pajak */
     const lpLo=harian?S.date:ra,lpHi0=harian?S.date:rb,lpToday=todayStr(),lpHi=lpHi0<lpToday?lpHi0:lpToday;
@@ -2883,7 +2893,7 @@ async function exportExcel(){
     const lp=[...banner(6,"LAPORAN KEUANGAN SANDAGA MINISOCCER 1"),
       [{v:"Alamat",s:lpLbl},{v:"Jln. Singakarsa - Pandai Muka",s:lpIn}],
       [{v:"Owner",s:lpLbl},{v:"Putri Noor Sandaga",s:lpIn}],
-      [{v:"No NPWP",s:lpLbl},{v:"",s:lpIn}],
+      [{v:"No NPWP",s:lpLbl},{v:NPWP,s:lpIn}],
       [{v:"Tarif pajak",s:lpLbl},{f:"Pajak!B6",v:TARIF,s:iPct}],
       [],
       [{v:"Tanggal",s:lpHead},{v:"Uraian",s:lpHeadL},{v:"Pemasukan (Rp)",s:lpHead},{v:"Jumlah",s:lpHead},{v:"DPP",s:lpHead},{f:'"Pajak "&TEXT($B$7,"0%")',v:"Pajak "+Math.round(TARIF*100)+"%",s:lpHead}]];
@@ -2926,6 +2936,9 @@ async function exportExcel(){
     const F=(c,val,sty)=>fx?{f:`SUM(${c}${lpFirst}:${c}${e})`,v:val,s:sty}:{v:val,s:sty};
     lp.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},F("D",lpJml,nb),F("E",lpDppT,nb),F("F",lpPjkT,st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}))]);}
     const lpHt={...BAN_HT,7:30,[lp.length-1]:24};
+    lp.push([]);
+    lp.push([{v:"Catatan: DP booking dicatat pada tanggal main (digabung dengan pelunasan tim yang sama),",s:lpHint}]);
+    lp.push([{v:"sedangkan sheet Pajak Harian mencatatnya pada tanggal uang diterima. Total pajak di kedua sheet sama.",s:lpHint}]);
 
     /* 10-11. Buku Kas (tunai) dan Buku Bank (QRIS/transfer): format debit-kredit, saldo berjalan, saldo awal & akhir, kolom tanda tangan */
     const bkNo=st({bd:1,h:"center",c:MUT}),bkIn=st({bd:1,fmt:"#,##0",c:GRN}),bkOut=st({bd:1,fmt:"#,##0",c:RED}),bkSal=st({bd:1,fmt:money,b:1}),
@@ -2953,7 +2966,7 @@ async function exportExcel(){
         }
       }
       const sa=rows.length+1;   /* baris Excel untuk saldo awal */
-      rows.push([{v:"",s:bkAwB},{v:serial(lpLo),s:st({bd:1,fmt:"dd/mm/yyyy",h:"center",fill:LINE_BG,b:1})},{v:"",s:bkAwB},{v:"SALDO AWAL (isi saldo bulan sebelumnya)",s:bkAwL},{v:"",s:bkAwB},{v:"",s:bkAwB},{v:0,s:bkAwN}]);
+      rows.push([{v:"",s:bkAwB},{v:serial(lpLo),s:st({bd:1,fmt:"dd/mm/yyyy",h:"center",fill:LINE_BG,b:1})},{v:"",s:bkAwB},{v:"SALDO AWAL",s:bkAwL},{v:"",s:bkAwB},{v:"",s:bkAwB},{v:0,s:bkAwN}]);
       let nm_=0,cm=0,ck=0,sal=0,tD=0,tK=0;
       for(const e of ent){
         const r=rows.length+1;nm_++;
@@ -2969,7 +2982,7 @@ async function exportExcel(){
         {f:`G${sa}+E${tr}-F${tr}`,v:sal,s:bkTot}]);
       const ht={...BAN_HT,5:28,[rows.length-1]:24};
       rows.push([]);
-      rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:isBank?"Berisi penerimaan non-tunai (QRIS / transfer) dan pengeluaran non-tunai yang dicatat manajer.":"Berisi penerimaan tunai dan pengeluaran tunai.",s:lpHint}]);
+      rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:isBank?"Berisi penerimaan non-tunai (QRIS / transfer) dan pengeluaran non-tunai yang dicatat manajer. Saldo awal (sel kuning) diisi saldo akhir periode sebelumnya.":"Berisi penerimaan tunai dan pengeluaran tunai. Saldo awal (sel kuning) diisi saldo akhir periode sebelumnya.",s:lpHint}]);
       rows.push([]);
       rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:"Dibuat oleh,",s:bkCtr},{v:"",s:0},{v:"Mengetahui,",s:bkCtr}]);
       sigRow[isBank?2:1]=rows.length;   /* baris (indeks 0) tempat tanda tangan, tepat di bawah "Dibuat oleh," */
@@ -3001,8 +3014,8 @@ async function exportExcel(){
       ["Per Hari",sheetXml(per,{widths:[16,14,18,18,18],ht:perHt,freeze:4,drawing:!!logo})],
       ["Tim Main",sheetXml(tim,{widths:[13,11,20,28,timL.some(r=>r.lawan)?24:16,13,8,16,11,24,timL.some(r=>r.batal||r.extra)?20:14,timL.some(r=>r.alasan)?36:16],ht:timHt,freeze:4,filter:`A4:L${lastTim}`,land:true,drawing:!!logo})],
       ["Pajak",sheetXml(pjk,{widths:[44,18,20,20,22,22],ht:pjkHt,freeze:3,dv:pjkDv,land:true,drawing:!!logo})],
-      ["Pajak Harian",sheetXml(pdRows,{widths:[14,12,19,17,21,21,20],ht:pdHt,freeze:4,filter:`A4:G${pdRows.length-1}`,land:true,drawing:!!logo})],
-      ["Lap Pajak",sheetXml(lp,{widths:[14,44,22,18,18,18],ht:lpHt,freeze:9,land:false,drawing:!!logo})]
+      ["Pajak Harian",sheetXml(pdRows,{widths:[14,12,19,17,21,21,20],ht:pdHt,freeze:4,filter:`A4:G${pdLast}`,land:true,drawing:!!logo})],
+      ["Lap Pajak",sheetXml(lp,{widths:[14,62,22,18,18,18],ht:lpHt,freeze:9,land:false,drawing:!!logo})]
     ];
     const hasDr=[true,true,true,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo];
     const files=[
