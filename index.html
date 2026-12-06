@@ -2514,6 +2514,7 @@ const NS_R="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 function mkStyles(){
   const fonts=[],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],borders=['<border><left/><right/><top/><bottom/><diagonal/></border>'],fmts=[],xfs=[];
   const idx=(arr,x)=>{let i=arr.indexOf(x);if(i<0){arr.push(x);i=arr.length-1}return i};
+  STMETA=[];
   const side=(n,st,c)=>st?`<${n} style="${st}"><color rgb="FF${c}"/></${n}>`:`<${n}/>`;
   const st=(o={})=>{
     const f=idx(fonts,`<font>${o.b?"<b/>":""}${o.i?"<i/>":""}<sz val="${o.sz||11}"/><color rgb="FF${o.c||"0D1B2E"}"/><name val="Calibri"/></font>`);
@@ -2522,16 +2523,57 @@ function mkStyles(){
     let nf=0;if(o.fmt)nf=o.fmt==="#,##0"?3:o.fmt==="0%"?9:164+idx(fmts,o.fmt);
     const h=o.h||(o.indent?"left":"");
     const al=`<alignment vertical="center"${h?` horizontal="${h}"`:""}${o.indent?` indent="${o.indent}"`:""}${o.wrap?' wrapText="1"':""}/>`;
-    return idx(xfs,`<xf numFmtId="${nf}" fontId="${f}" fillId="${fl}" borderId="${bd}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al}</xf>`);
+    const _i=idx(xfs,`<xf numFmtId="${nf}" fontId="${f}" fillId="${fl}" borderId="${bd}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al}</xf>`);
+    STMETA[_i]={fmt:o.fmt||"",b:!!o.b,ind:o.indent||0,wrap:!!o.wrap};
+    return _i;
   };
   const xml=()=>XA+`<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${fmts.length?`<numFmts count="${fmts.length}">${fmts.map((c,i)=>`<numFmt numFmtId="${164+i}" formatCode="${xe(c)}"/>`).join("")}</numFmts>`:""}<fonts count="${fonts.length}">${fonts.join("")}</fonts><fills count="${fills.length}">${fills.join("")}</fills><borders count="${borders.length}">${borders.join("")}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs></styleSheet>`;
   st({});
   return{st,xml};
 }
 /* sel: teks | angka | {v,s} ; sel kosong bergaya: {v:"",s} */
+let STMETA=[];
+/* lebar kolom otomatis (dipaskan dengan isi terpanjang tiap kolom). Judul, catatan, dan label yang meluber ke kolom kosong tidak ikut dihitung. */
+function fitWidths(rows,o){
+  const w=o.widths.slice(),keep=o.keep||[];
+  if(o.fit===false)return w;
+  const fr=o.filter?(+(o.filter.match(/\d+/)||[0])[0])-1:-1;
+  const comma=n=>String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  const need=w.map(()=>0);
+  const mgA=new Set((o.merges||[]).map(m=>{const a=m.split(":")[0].match(/^([A-Z]+)(\d+)$/);let c=0;for(const ch of a[1])c=c*26+ch.charCodeAt(0)-64;return (+a[2]-1)+","+(c-1)}));
+  rows.forEach((r,ri)=>{
+    if(ri<=1)return;
+    const cs=r.map((c,ci)=>{
+      if(c===null||c===undefined||c==="")return null;
+      const q=typeof c==="object"?c:{v:c};
+      return q.v===""||q.v===undefined||q.v===null?null:{q,ci}
+    }).filter(Boolean);
+    cs.forEach(({q,ci})=>{
+      if(ci>=w.length||keep.includes(ci)||mgA.has(ri+","+ci))return;
+      const m=STMETA[q.s||0]||{fmt:"",b:false,ind:0,wrap:false};
+      if(m.wrap&&(typeof q.v!=="string"||q.v.length>30))return;   /* sel wrap panjang boleh turun baris; judul kolom pendek harus muat satu baris */
+      let len;
+      if(typeof q.v==="number"){
+        if(/yy/i.test(m.fmt))len=10;
+        else if(m.fmt.includes("%"))len=String(Math.round(q.v*100)).length+1;
+        else len=comma(q.v).length+(q.v<0?1:0)+2;
+      }else{
+        const t=String(q.v);
+        if(cs.length<=2&&t.length>20)return;
+        len=Math.max(...t.split("\n").map(x=>x.length));
+      }
+      const extra=ri===fr?3:0;
+      const n=len*(m.b?1.12:1.04)+m.ind*1.8+3+extra;
+      if(n>need[ci])need[ci]=n;
+    });
+  });
+  return w.map((x,i)=>keep.includes(i)||!need[i]?x:Math.max(6,Math.round(need[i]*10)/10));
+}
 function sheetXml(rows,o){
+  const FW=fitWidths(rows,o);
+  const mg=(o.merges||[]).map(m=>`<mergeCell ref="${m}"/>`).join("");
   const nCol=o.widths.length;
-  let x=XA+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NS_R}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0">${o.freeze?`<pane ySplit="${o.freeze}" topLeftCell="A${o.freeze+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>`:""}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18" customHeight="1"/><cols>${o.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>`;
+  let x=XA+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NS_R}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0">${o.freeze?`<pane ySplit="${o.freeze}" topLeftCell="A${o.freeze+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>`:""}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18" customHeight="1"/><cols>${FW.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>`;
   rows.forEach((r,ri)=>{
     const ht=(o.ht&&o.ht[ri])||18;
     x+=`<row r="${ri+1}" ht="${ht}" customHeight="1">`;
@@ -2545,7 +2587,7 @@ function sheetXml(rows,o){
     });
     x+=`</row>`;
   });
-  x+=`</sheetData>${o.filter?`<autoFilter ref="${o.filter}"/>`:""}${o.dv||""}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${o.land?"landscape":"portrait"}" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L&amp;8Sandaga Minisoccer 1&amp;C&amp;8Halaman &amp;P dari &amp;N&amp;R&amp;8Dicetak: &amp;D</oddFooter></headerFooter>${o.drawing?'<drawing r:id="rId1"/>':""}</worksheet>`;
+  x+=`</sheetData>${o.filter?`<autoFilter ref="${o.filter}"/>`:""}${mg?`<mergeCells count="${o.merges.length}">${mg}</mergeCells>`:""}${o.dv||""}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${o.land?"landscape":"portrait"}" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L&amp;8Sandaga Minisoccer 1&amp;C&amp;8Halaman &amp;P dari &amp;N&amp;R&amp;8Dicetak: &amp;D</oddFooter></headerFooter>${o.drawing?'<drawing r:id="rId1"/>':""}</worksheet>`;
   return x;
 }
 const NS_C="http://schemas.openxmlformats.org/drawingml/2006/chart",NS_A="http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -2847,8 +2889,22 @@ async function exportExcel(){
       grp.push([g,a,rr-1,sl]);
     }
     pjk.push([]);
+    const simR=pjk.length+1;
     pjk.push(nvH("SIMULASI POTENSI (harga non-member)","Nilai","Isi sesuai kondisi sebenarnya"));
-    pjk.push([{v:"Keterisian jam (100% = semua jam terjual)",s:sLbl},{v:1,s:iPct}]);
+    /* keterisian jam = jam terisi (jadwal tidak batal, tim sparing/tambahan di jam yang sama dihitung sekali) / jam tersedia, sampai hari ini */
+    const hv=h=>h<7?h+24:h;
+    const capDay=HRG[0][1].reduce((q,x)=>q+x[1],0);
+    const occLo=harian?S.date:ra,occHi=(harian?S.date:rb)<_t?(harian?S.date:rb):_t;
+    let occDays=0;for(let d=occLo;d<=occHi;d=addDays(d,1))occDays++;
+    const occSet=new Set();
+    for(const r of timL){
+      if(r.batal||r.d>occHi||r.d<occLo)continue;
+      const h0=parseInt(r.jam,10);if(isNaN(h0))continue;
+      for(let k=0;k<(r.n||1);k++)occSet.add(r.d+"|"+(hv(h0)+k));
+    }
+    const occCap=occDays*capDay,occRate=occCap>0?Math.min(1,Math.round(occSet.size/occCap*1000)/1000):1;
+    const occNote=occCap>0?`Dari jadwal: ${occSet.size} dari ${occCap} jam terisi (${occDays} hari × ${capDay} jam) · boleh diubah`:"Belum ada data jadwal, diisi 100% · boleh diubah";
+    pjk.push([{v:"Keterisian jam",s:sLbl},{v:occRate,s:iPct},{v:occNote,s:pNote}]);
     pjk.push([]);
     pjk.push([{v:"KELOMPOK HARI",s:hNl},{v:"Jumlah hari",s:hN},{v:"Omzet / hari (Rp)",s:hN},{v:"Pajak / hari (Rp)",s:hOut},{v:"Omzet / bulan (Rp)",s:hN},{v:"Pajak / bulan (Rp)",s:hOut}]);
     const dflt=simDays;let sb=0,sO=0,sP=0;
@@ -2945,7 +3001,7 @@ async function exportExcel(){
     const bkNo=st({bd:1,h:"center",c:MUT}),bkIn=st({bd:1,fmt:"#,##0",c:GRN}),bkOut=st({bd:1,fmt:"#,##0",c:RED}),bkSal=st({bd:1,fmt:money,b:1}),
       bkAwL=st({bd:1,b:1,indent:1,fill:LINE_BG}),bkAwB=st({bd:1,fill:LINE_BG}),bkAwN=st({fill:"FFF3C4",c:"1D5099",b:1,bd:1,fmt:money}),
       bkCtr=st({h:"center"}),bkCtrB=st({h:"center",b:1}),bkTot=st({fill:LINE_BG,b:1,bd:"total",fmt:money});
-    const sigRow={};
+    const sigRow={},sigW={};
     function bukuSheet(isBank){
       const ttl=isBank?"BUKU BANK (QRIS / TRANSFER)":"BUKU KAS (TUNAI)",pre=isBank?"BB":"BK";
       const rows=[...banner(7,ttl),[{v:"Alamat: Jln. Singakarsa - Pandai Muka   ·   Owner: Putri Noor Sandaga",s:lpHint}],[],
@@ -2990,7 +3046,9 @@ async function exportExcel(){
       for(let i=0;i<3;i++){rows.push([]);ht[rows.length-1]=24}
       rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:"Ahmad Zikrianor",s:bkCtrB},{v:"",s:0},{v:"Putri Noor Sandaga",s:bkCtrB}]);
       rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:"Manajer",s:bkCtr},{v:"",s:0},{v:"Owner",s:bkCtr}]);
-      return sheetXml(rows,{widths:[6,13,12,58,22,22,20],ht,freeze:6,land:true,drawing:true});
+      const bo={widths:[6,13,12,58,22,22,20],ht,freeze:6,land:true,drawing:true};
+      sigW[isBank?2:1]=fitWidths(rows,bo)[3];
+      return sheetXml(rows,bo);
     }
 
     const nDay=per.length-5;
@@ -3007,7 +3065,7 @@ async function exportExcel(){
     /* warna tab tiap sheet (urut sesuai daftar sheet di bawah) */
     const TAB_WARNA=["0E8A5F","2E7D32","1565C0","546E7A","7CB342","EF6C00","6A1B9A","C4262F","F9A825","00838F","AD1457"];
     const sheets=[
-      ["Ringkasan",sheetXml(sumRows,{widths:[34,18,12,66,66],ht:sumHt,freeze:3,land:true,drawing:true})],
+      ["Ringkasan",sheetXml(sumRows,{keep:[3,4],widths:[34,18,12,66,66],ht:sumHt,freeze:3,land:true,drawing:true})],
       ["Buku Kas",bukuSheet(false)],
       ["Buku Bank",bukuSheet(true)],
       ["Rincian",sheetXml(det,{widths:[13,17,13,52,18,16,16],ht:detHt,freeze:4,filter:`A4:G${lastData}`,land:true,drawing:!!logo})],
@@ -3015,7 +3073,7 @@ async function exportExcel(){
       ["Minuman",splitSheet(["Minuman"],true)],
       ["Per Hari",sheetXml(per,{widths:[16,14,18,18,18],ht:perHt,freeze:4,drawing:!!logo})],
       ["Tim Main",sheetXml(tim,{widths:[13,11,20,28,timL.some(r=>r.lawan)?24:16,13,8,16,11,24,timL.some(r=>r.batal||r.extra)?20:14,timL.some(r=>r.alasan)?36:16],ht:timHt,freeze:4,filter:`A4:L${lastTim}`,land:true,drawing:!!logo})],
-      ["Pajak",sheetXml(pjk,{widths:[44,18,20,20,22,22],ht:pjkHt,freeze:3,dv:pjkDv,land:true,drawing:!!logo})],
+      ["Pajak",sheetXml(pjk,{merges:["C5:F5","C6:F6","C7:F7",`C${simR}:F${simR}`,`C${simR+1}:F${simR+1}`],widths:[44,18,20,20,22,22],ht:pjkHt,freeze:3,dv:pjkDv,land:true,drawing:!!logo})],
       ["Pajak Harian",sheetXml(pdRows,{widths:[14,12,19,17,21,21,20],ht:pdHt,freeze:4,filter:`A4:G${pdLast}`,land:true,drawing:!!logo})],
       ["Lap Pajak",sheetXml(lp,{widths:[14,62,22,18,18,18],ht:lpHt,freeze:9,land:false,drawing:!!logo})]
     ];
@@ -3031,7 +3089,7 @@ async function exportExcel(){
     sheets.forEach((_,i)=>{
       if(!hasDr[i])return;
       const ch=i===0?charts:[];
-      const sg=sigRow[i]!==undefined?(()=>{const hpx=84,wpx=Math.round(hpx*TTD_W/TTD_H),colPx=58*7+5;return{col:3,colOff:Math.max(0,Math.round((colPx-wpx)/2)),row:sigRow[i],rowOff:6,cx:wpx*9525,cy:hpx*9525}})():null;
+      const sg=sigRow[i]!==undefined?(()=>{const hpx=84,wpx=Math.round(hpx*TTD_W/TTD_H),colPx=Math.round((sigW[i]||58)*7+5);return{col:3,colOff:Math.max(0,Math.round((colPx-wpx)/2)),row:sigRow[i],rowOff:6,cx:wpx*9525,cy:hpx*9525}})():null;
       files.push([`xl/worksheets/_rels/sheet${i+1}.xml.rels`,XA+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/drawing" Target="../drawings/drawing${i+1}.xml"/></Relationships>`]);
       files.push([`xl/drawings/drawing${i+1}.xml`,drawingXml(logo,ch,sg)]);
       files.push([`xl/drawings/_rels/drawing${i+1}.xml.rels`,XA+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${logo?`<Relationship Id="rId1" Type="${NS_R}/image" Target="../media/logo.png"/>`:""}${sg?`<Relationship Id="rId${logo?2:1}" Type="${NS_R}/image" Target="../media/ttd_manajer.png"/>`:""}${ch.map((_,k)=>`<Relationship Id="rId${(logo?1:0)+(sg?1:0)+1+k}" Type="${NS_R}/chart" Target="../charts/chart${k+1}.xml"/>`).join("")}</Relationships>`]);
