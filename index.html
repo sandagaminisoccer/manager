@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<title>MANAGER SANDAGA MINISOCCER</title>
+<title>MANAJER SANDAGA MINISOCCER</title>
 <meta name="theme-color" content="#17616b" media="(max-width:599px)"/>
 <meta name="theme-color" content="#fff4e4" media="(min-width:600px)"/>
 <link rel="manifest" href="manifest.json"/>
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="ikon-180.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-title" content="Manager"/>
+<meta name="apple-mobile-web-app-title" content="Manajer"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin/>
 <link rel="preconnect" href="https://miniso1-default-rtdb.firebaseio.com" crossorigin/>
@@ -1349,6 +1349,63 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
   .tabs{top:calc(var(--top-h,100px) + (100% - var(--top-h,100px)) / 2);max-height:calc(100vh - var(--top-h,100px) - 28px)}
 }
 @media (min-width:900px){.side-card{background:var(--navy-900)}.side-card:hover{background:var(--navy-800)}}
+
+/* ======================================================================
+   v15 — DESKTOP (>=1100px). Hanya tampilan (HTML/JS/Firebase tidak diubah;
+   HP & cetak tidak terpengaruh). Dock pindah ke kiri, header + isi dibatasi
+   lebarnya dan rata di tengah, kartu ringkasan lebih proporsional.
+   ====================================================================== */
+@media screen and (min-width:1100px){
+  :root{--dock-w:92px;--dock-gap:20px;--rail:116px;--page:1400px}
+
+  /* dock navigasi di kiri, tetap di tengah vertikal */
+  .tabs{left:var(--dock-gap);right:auto}
+
+  /* header & isi: satu lebar yang sama, di tengah area di kanan dock */
+  .top{padding:calc(14px + var(--safe-t)) 0 12px}
+  .top-in{width:min(var(--page),calc(100% - var(--rail)));margin:0 0 0 calc(var(--rail) + max(0px,(100% - var(--rail) - var(--page)) / 2));padding:0 32px}
+  .app{width:min(var(--page),calc(100% - var(--rail)));max-width:none;margin:0 0 0 calc(var(--rail) + max(0px,(100% - var(--rail) - var(--page)) / 2));padding:8px 32px 72px}
+
+  /* judul halaman: tidak terlalu dominan */
+  .pagehead{margin:6px 2px 18px}
+  .pagehead h2{font-size:clamp(28px,2.2vw,34px)}
+  .pagehead p{font-size:14.5px}
+
+  /* kartu ringkasan: tinggi pas, label di atas & angka di bawah */
+  .hwrap{gap:18px;margin-bottom:18px}
+  .hwrap>.hero{min-height:156px;padding:22px 28px;border-radius:24px}
+  .sal b{font-size:clamp(38px,3vw,54px)}
+  .kpi,.kpi.in,.kpi.out{justify-content:space-between;gap:0;min-height:156px;padding:20px 26px 20px 30px;border-radius:24px}
+  .kpi .v,.kpi.in .v,.kpi.out .v{margin-top:0;font-size:clamp(28px,2.2vw,36px)}
+
+  /* kartu isi laporan */
+  #repBody{gap:18px}
+  .card,.cc{border-radius:24px}
+  .cc{padding:24px 28px}
+  .cc-h h3{font-size:18px}
+
+  /* grafik: penanda hari terpilih lebih halus */
+  .ch-sel{fill:rgba(240,165,58,.12)}
+}
+
+/* v15b — DESKTOP: semua baris memakai grid 3 kolom yang sama agar tepi kartu sejajar */
+@media screen and (min-width:1300px){
+  .hwrap{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hwrap>.hero{grid-column:auto}
+}
+@media screen and (min-width:1100px){
+  /* kartu statistik: lebih ringkas, angka lebih terbaca */
+  #repBody>.stats{gap:18px}
+  #repBody>.stats>div{padding:14px 22px;border-radius:20px}
+  #repBody>.stats small{font-size:13px}
+  #repBody>.stats b{font-size:clamp(20px,1.6vw,26px);letter-spacing:-.02em}
+
+  /* dock: ikon sedikit lebih kecil, aksi catat dipisah jelas dari menu */
+  .tabs{gap:4px;padding:10px 6px}
+  .tab svg,.tabs>.sq.dk svg{width:48px;height:48px;padding:13px}
+  .tabs>.sq.dk.in{margin-top:18px}
+  .tabs>.sq.dk.in::before{top:-10px;left:18%;right:18%}
+}
 </style>
 </head>
 <body>
@@ -1357,7 +1414,7 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
   <div class="top-in">
     <div class="brand">
       <img src="logo.png" alt="" width="34"/>
-      <div><h1>Manager</h1><small>Sandaga Minisoccer 1</small></div>
+      <div><h1>Manajer</h1><small>Sandaga Minisoccer</small></div>
     </div>
     <nav class="tabs" role="tablist" aria-label="Menu utama">
       <button class="tab" role="tab" data-act="tab" data-v="laporan" aria-selected="true">
