@@ -1345,6 +1345,8 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
   .tab.dl svg{background:#ffe9c9;color:#9a5a10}
   .tabs{border-radius:34px;box-shadow:0 20px 40px -24px rgba(18,76,85,.55)}
   .top::before{background:rgba(255,246,233,.88)}
+  /* dock samping: tepat di tengah area isi (di bawah header), tidak menabrak header */
+  .tabs{top:calc(var(--top-h,100px) + (100% - var(--top-h,100px)) / 2);max-height:calc(100vh - var(--top-h,100px) - 28px)}
 }
 @media (min-width:900px){.side-card{background:var(--navy-900)}.side-card:hover{background:var(--navy-800)}}
 </style>
@@ -3111,6 +3113,19 @@ startGlobal();syncSubs();render();
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 }
+</script>
+<script>
+/* ukur tinggi header agar dock samping berada di tengah area isi */
+(function(){
+  function setTopH(){
+    var t=document.querySelector('.top');
+    if(t) document.documentElement.style.setProperty('--top-h',t.offsetHeight+'px');
+  }
+  setTopH();
+  window.addEventListener('load',setTopH);
+  window.addEventListener('resize',setTopH);
+  if(window.ResizeObserver){var t=document.querySelector('.top');if(t)new ResizeObserver(setTopH).observe(t);}
+})();
 </script>
 </body>
 </html>
