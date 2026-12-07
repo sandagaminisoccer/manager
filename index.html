@@ -2806,7 +2806,7 @@ async function exportExcel(){
     const sumHt={...BAN_HT,3:10.5,[sumRows.length-1]:24};   /* baris 4 = jarak 14 px */
     sumRows.push([]);
     const cmpRow=sumRows.length+2;   /* nomor baris Excel untuk "Pemasukan" di tabel perbandingan */
-    sumRows.push([{v:"PERBANDINGAN (untuk grafik)",s:st({fill:NAVY,c:"FFFFFF",b:1,bd:1,indent:1})},{v:"Jumlah (Rp)",s:st({fill:NAVY,c:"FFFFFF",b:1,bd:1,h:"right"})},{v:"",s:st({fill:NAVY,bd:1})}]);
+    sumRows.push([{v:"PERBANDINGAN",s:st({fill:NAVY,c:"FFFFFF",b:1,bd:1,indent:1})},{v:"Jumlah (Rp)",s:st({fill:NAVY,c:"FFFFFF",b:1,bd:1,h:"right"})},{v:"",s:st({fill:NAVY,bd:1})}]);
     sumRows.push([{v:"Pemasukan",s:st({bd:1,indent:1,c:GRN,b:1})},{f:"B11",v:P.masuk,s:sNum},{v:"",s:st({bd:1})}]);
     sumRows.push([{v:"Pengeluaran",s:st({bd:1,indent:1,c:RED,b:1})},{f:"B18",v:P.keluar,s:sNum},{v:"",s:st({bd:1})}]);
 
