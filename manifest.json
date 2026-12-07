@@ -1,6 +1,6 @@
 {
-  "name": "Sandaga Minisoccer Manager",
-  "short_name": "Manager",
+  "name": "Sandaga Minisoccer Manajer",
+  "short_name": "Manajer",
   "description": "Laporan keuangan dan jadwal tim main Sandaga Minisoccer 1 untuk manajer",
   "start_url": "./",
   "scope": "./",
