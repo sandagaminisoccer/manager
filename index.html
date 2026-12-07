@@ -2593,8 +2593,18 @@ function mkStyles(){
 /* sel: teks | angka | {v,s} ; sel kosong bergaya: {v:"",s} */
 let STMETA=[];
 /* lebar kolom otomatis (dipaskan dengan isi terpanjang tiap kolom). Judul, catatan, dan label yang meluber ke kolom kosong tidak ikut dihitung. */
+/* perkiraan lebar teks Calibri 11 dalam satuan lebar angka "0" (huruf kecil/spasi/tanda baca lebih sempit dari angka) */
+function txtW(t){let w=0;for(const ch of String(t)){
+  if(/[A-Z]/.test(ch))w+=/[IJ]/.test(ch)?.55:/[MW]/.test(ch)?1.3:1.1;
+  else if(/[0-9]/.test(ch))w+=1;
+  else if(ch===" ")w+=.45;
+  else if(/[il.,:;'|!\u00b7()\[\]\-]/.test(ch))w+=.5;
+  else if(/[mw]/.test(ch))w+=1.3;
+  else if(/[a-z]/.test(ch))w+=.92;
+  else w+=1}
+  return w}
 function fitWidths(rows,o){
-  const w=o.widths.slice(),keep=o.keep||[];
+  const w=o.widths.slice(),keep=o.keep||[],tight=o.tight||[];
   if(o.fit===false)return w;
   const fr=o.filter?(+(o.filter.match(/\d+/)||[0])[0])-1:-1;
   const comma=n=>String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g,",");
@@ -2619,10 +2629,10 @@ function fitWidths(rows,o){
       }else{
         const t=String(q.v);
         if(cs.length<=2&&t.length>20)return;
-        len=Math.max(...t.split("\n").map(x=>x.length));
+        len=Math.max(...t.split("\n").map(x=>tight.includes(ci)?txtW(x):x.length));
       }
       const extra=ri===fr?3:0;
-      const n=len*(m.b?1.12:1.04)+m.ind*1.8+3+extra;
+      const n=len*(tight.includes(ci)?(m.b?1.08:1.04):(m.b?1.12:1.04))+m.ind*1.8+3+extra;
       if(n>need[ci])need[ci]=n;
     });
   });
@@ -2848,7 +2858,7 @@ async function exportExcel(){
     const timL=buildTimExport(harian?S.date:ra,harian?S.date:rb);
     const tC=st({bd:1,h:"center"}),tL=st({bd:1,indent:1}),tLb=st({bd:1,indent:1,b:1}),tD=st({bd:1,fmt:"dd/mm/yyyy",h:"center"}),tM=st({bd:1,fmt:"#,##0"}),
       tYa=st({bd:1,h:"center",b:1,c:GRN,fill:GRN_BG}),tTd=st({bd:1,h:"center",c:MUT}),tSp=st({bd:1,h:"center",b:1,c:"7A5200",fill:"FFF1CC"}),tCx=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG}),tWrap=st({bd:1,indent:1,wrap:1}),
-      tMem=st({bd:1,h:"center",b:1,c:"1D5099",fill:"E6EEF9"}),tNon=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG});   /* kolom Tipe: Member biru, Non-Member merah */
+      tMem=st({bd:1,h:"center",b:1,c:"1D5099"}),tNon=st({bd:1,h:"center",b:1,c:RED});   /* kolom Tipe: hanya warna huruf (Member biru, Non-Member merah), kotak tetap putih */
     const tim=[...banner(12,"JADWAL TIM MAIN"),[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Jam",s:hN},{v:"Nama Tim",s:hNl},{v:"Lawan Sparing",s:hNl},{v:"Tipe",s:hN},{v:"DP",s:hN},{v:"Nominal DP (Rp)",s:hIn},{v:"Sparing",s:hN},{v:"Metode Pembayaran",s:hN},{v:"Catatan",s:hN},{v:"Alasan Batal",s:hNl}]];
     let nTim=0,nDpY=0,nSpr=0,sumDp=0;
     for(const r of timL){
@@ -2897,7 +2907,7 @@ async function exportExcel(){
         rows.push(sub);ht[rows.length-1]=24;
         rows.push([]);
       }
-      const gl=isMin?"TOTAL MINUMAN (Cash + Transfer)":"TOTAL LAPANGAN (Cash + Transfer)";
+      const gl=isMin?"TOTAL MINUMAN":"TOTAL LAPANGAN";
       rows.push(isMin
         ?[{v:gl,s:tG},{v:"",s:tGb},{f:`C${subRow.c}+C${subRow.n}`,v:pcsT.c+pcsT.n,s:st({fill:GRN_BG,c:GRN,b:1,bd:"total",fmt:"#,##0",h:"center"})},{v:"",s:tGb},{f:`E${subRow.c}+E${subRow.n}`,v:tot.c+tot.n,s:tGn}]
         :[{v:gl,s:tG},{v:"",s:tGb},{v:"",s:tGb},{v:"",s:tGb},{f:`E${subRow.c}+E${subRow.n}`,v:tot.c+tot.n,s:tGn}]);
@@ -3052,9 +3062,6 @@ async function exportExcel(){
     const F=(c,val,sty)=>fx?{f:`SUM(${c}${lpFirst}:${c}${e})`,v:val,s:sty}:{v:val,s:sty};
     lp.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},F("D",lpJml,nb),F("E",lpDppT,nb),F("F",lpPjkT,st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}))]);}
     const lpHt={...BAN_HT,7:30,[lp.length-1]:24};
-    lp.push([]);
-    lp.push([{v:"Catatan: DP booking dicatat pada tanggal main (digabung dengan pelunasan tim yang sama),",s:lpHint}]);
-    lp.push([{v:"sedangkan sheet Pajak Harian mencatatnya pada tanggal uang diterima. Total pajak di kedua sheet sama.",s:lpHint}]);
 
     /* 10-11. Buku Kas (tunai) dan Buku Bank (QRIS/transfer): format debit-kredit, saldo berjalan, saldo awal & akhir, kolom tanda tangan */
     const bkNo=st({bd:1,h:"center",c:MUT}),bkIn=st({bd:1,fmt:"#,##0",c:GRN}),bkOut=st({bd:1,fmt:"#,##0",c:RED}),bkSal=st({bd:1,fmt:money,b:1}),
@@ -3098,14 +3105,14 @@ async function exportExcel(){
         {f:`G${sa}+E${tr}-F${tr}`,v:sal,s:bkTot}]);
       const ht={...BAN_HT,5:28,[rows.length-1]:24};
       rows.push([]);
-      rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:isBank?"Berisi penerimaan non-tunai (QRIS / transfer) dan pengeluaran non-tunai yang dicatat manajer. Saldo awal (sel kuning) diisi saldo akhir periode sebelumnya.":"Berisi penerimaan tunai dan pengeluaran tunai. Saldo awal (sel kuning) diisi saldo akhir periode sebelumnya.",s:lpHint}]);
+      rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:"Saldo awal (sel kuning) diisi saldo akhir periode sebelumnya.",s:lpHint}]);
       rows.push([]);
       rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:"Dibuat oleh,",s:bkCtr},{v:"",s:0},{v:"Mengetahui,",s:bkCtr}]);
       sigRow[isBank?2:1]=rows.length;   /* baris (indeks 0) tempat tanda tangan, tepat di bawah "Dibuat oleh," */
       for(let i=0;i<3;i++){rows.push([]);ht[rows.length-1]=24}
       rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:"Ahmad Zikrianor",s:bkCtrB},{v:"",s:0},{v:"Putri Noor Sandaga",s:bkCtrB}]);
       rows.push([{v:"",s:0},{v:"",s:0},{v:"",s:0},{v:"Manajer",s:bkCtr},{v:"",s:0},{v:"Owner",s:bkCtr}]);
-      const bo={widths:[6,13,12,58,22,22,20],ht,freeze:6,land:true,drawing:true};
+      const bo={widths:[6,13,12,58,22,22,20],tight:[3],ht,freeze:6,land:true,drawing:true};
       sigW[isBank?2:1]=fitWidths(rows,bo)[3];
       return sheetXml(rows,bo);
     }
@@ -3127,7 +3134,7 @@ async function exportExcel(){
       ["Ringkasan",sheetXml(sumRows,{keep:[3,4],widths:[34,18,12,66,66],ht:sumHt,freeze:3,land:true,drawing:true})],
       ["Buku Kas",bukuSheet(false)],
       ["Buku Bank",bukuSheet(true)],
-      ["Rincian",sheetXml(det,{widths:[13,17,13,52,18,16,16],ht:detHt,freeze:4,filter:`A4:G${lastData}`,land:true,drawing:!!logo})],
+      ["Rincian",sheetXml(det,{widths:[13,17,13,52,18,16,16],tight:[3],ht:detHt,freeze:4,filter:`A4:G${lastData}`,land:true,drawing:!!logo})],
       ["Lapangan",splitSheet(["Lapangan","DP booking","Member"],false)],
       ["Minuman",splitSheet(["Minuman"],true)],
       ["Per Hari",sheetXml(per,{widths:[16,14,18,18,18],ht:perHt,freeze:4,drawing:!!logo})],
