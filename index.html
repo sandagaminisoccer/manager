@@ -3029,19 +3029,24 @@ async function exportExcel(){
     /* kumpulkan baris per tanggal; DP booking dipindah ke tanggal main dan digabung dengan pelunasan tim yang sama (kalau tanggal main di luar periode, DP tetap di tanggal bayar) */
     const lpKey=t=>nm(String(t||"").replace(/\s*\(Booking\)\s*$/i,""));
     const lpRp=n=>Number(n).toLocaleString("id-ID");
+    /* uraian ringkas: nama tim cukup sekali (buang "Pelunasan <nama tim>") dan tanpa "(Booking)" */
+    const lpUr=l=>{const t=String(l.title||"").replace(/\s*\(Booking\)\s*/ig," ").trim();let sb=String(l.sub||"").replace(/\s*\(Booking\)/ig,"").trim();
+      const m=/^Pelunasan\s+(.*)$/i.exec(sb);if(m&&t&&m[1].toLowerCase().startsWith(t.toLowerCase()))sb=m[1].slice(t.length).trim();
+      return l.tag+" · "+t+(sb?(sb[0]==="("?" ":" · ")+sb:"")};
     const lpItems={},lpDpList=[];
     for(const d0 of Object.keys(D).sort()){
       for(const l of D[d0].inL){
-        if(!(l.tag in LP_TAG)||!(Number(l.amt)>0))continue;
+        if(!(l.tag in LP_TAG))continue;
+        if(!(Number(l.amt)>0)&&l.tag!=="Lapangan")continue;   /* tim lapangan dengan uang Rp 0 (Free/Belum Bayar) tetap ditampilkan dengan nilai 0 */
         if(l.tag==="DP booking"){lpDpList.push({d0,l});continue}
-        (lpItems[d0]||(lpItems[d0]=[])).push({tag:l.tag,key:lpKey(l.title),uraian:l.tag+" · "+l.title+(l.sub?" · "+l.sub:""),parts:[[LP_TAG[l.tag],Number(l.amt)]],dp:0});
+        (lpItems[d0]||(lpItems[d0]=[])).push({tag:l.tag,key:lpKey(l.title),uraian:lpUr(l),parts:[[LP_TAG[l.tag],Number(l.amt)]],dp:0});
       }
     }
     for(const{d0,l}of lpDpList){
       const dt=(l.play&&l.play>=lpLo&&l.play<=lpHi0)?l.play:d0,amt=Number(l.amt),key=lpKey(l.title);
       const arr=lpItems[dt]||(lpItems[dt]=[]),t=arr.find(x=>x.tag==="Lapangan"&&x.key===key);
       if(t){t.parts.push([1,amt]);t.dp+=amt}
-      else arr.push({tag:"DP booking",key,uraian:"DP booking · "+l.title+(l.sub?" · "+l.sub:""),parts:[[1,amt]],dp:0});
+      else arr.push({tag:"DP booking",key,uraian:lpUr(l),parts:[[1,amt]],dp:0});
     }
     for(let d=lpLo;d<=lpHi0;d=addDays(d,1)){
       const es=lpItems[d]||[];
@@ -3062,6 +3067,46 @@ async function exportExcel(){
     const F=(c,val,sty)=>fx?{f:`SUM(${c}${lpFirst}:${c}${e})`,v:val,s:sty}:{v:val,s:sty};
     lp.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},F("D",lpJml,nb),F("E",lpDppT,nb),F("F",lpPjkT,st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}))]);}
     const lpHt={...BAN_HT,7:30,[lp.length-1]:24};
+
+    /* 9b. Lap Pajak 150rb: laporan pajak versi harga tetap Rp150.000 per tim, maksimal 2 tim per hari (tim ke-3 dst di hari yang sama tidak dihitung). Harga tetap FLAT_HARGA */
+    const FLAT_HARGA=150000,FLAT_MAXTIM=2;
+        const lq=[...banner(6,"LAPORAN KEUANGAN SANDAGA MINISOCCER 1"),
+      [{v:"Alamat",s:lpLbl},{v:"Jln. Singakarsa - Pandai Muka",s:lpIn}],
+      [{v:"Owner",s:lpLbl},{v:"Putri Noor Sandaga",s:lpIn}],
+      [{v:"No NPWP",s:lpLbl},{v:NPWP,s:lpIn}],
+      [{v:"Tarif pajak",s:lpLbl},{f:"Pajak!B6",v:TARIF,s:iPct}],
+      [],
+      [{v:"Tanggal",s:lpHead},{v:"Uraian",s:lpHeadL},{v:"Harga (Rp)",s:lpHead},{v:"Jumlah",s:lpHead},{v:"DPP",s:lpHead},{f:'"Pajak "&TEXT($B$7,"0%")',v:"Pajak "+Math.round(TARIF*100)+"%",s:lpHead}]];
+    const lqFirst=lq.length+1;let lqJml=0,lqDppT=0,lqPjkT=0,lqSkip=0;
+    if(lpLo>lpHi)lq.push([{v:"",s:lpNoD},{v:"Belum ada jadwal yang berlalu pada periode ini",s:lpNo},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD}]);
+    for(let d=lpLo;d<=lpHi0;d=addDays(d,1)){
+      const es0=(lpItems[d]||[]).filter(x=>x.tag!=="DP booking");   /* DP booking yang belum ada pelunasannya belum dimasukkan */
+      if(!es0.length){
+        if(d>lpToday)continue;
+        lq.push([{v:serial(d),s:lpNoD},{v:timL.some(r=>r.d===d&&!r.batal&&!r.extra)?"TIDAK ADA PEMASUKAN SEWA":"TIDAK ADA YANG BOOK",s:lpNo},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD},{v:"",s:lpNoD}]);continue}
+      /* satu tim = satu baris (entri tim yang sama digabung). Tim yang membayar: maksimal FLAT_MAXTIM tim pertama, masing-masing FLAT_HARGA. Tim dengan uang Rp 0 tetap tampil dengan nilai 0 dan tidak memakai jatah */
+      const grp=new Map();
+      for(const x of es0){const k=x.key||x.uraian,a=x.parts.reduce((q,w)=>q+w[1],0),g=grp.get(k);if(g)g.amt+=a;else grp.set(k,{x,amt:a})}
+      let nPaid=0;const es=[];
+      for(const g of grp.values()){
+        if(g.amt>0){if(nPaid<FLAT_MAXTIM){nPaid++;es.push({x:g.x,h:FLAT_HARGA})}else lqSkip++}
+        else es.push({x:g.x,h:0});
+      }
+      const dayRow=lq.length+1,sumD=nPaid*FLAT_HARGA;lqJml+=sumD;
+      lq.push([{v:serial(d),s:lpDd},{v:"Pendapatan sewa lapangan",s:lpDl},{v:"",s:lpDe},{f:`SUM(C${dayRow+1}:C${dayRow+es.length})`,v:sumD,s:lpDn},{v:"",s:lpDe},{v:"",s:lpDe}]);
+      for(const{x,h}of es){
+        const rw=lq.length+1,dpp=h,pj=dpp*TARIF;lqDppT+=dpp;lqPjkT+=pj;
+        lq.push([{v:"",s:lpHe},{v:x.uraian,s:lpHl},{v:h,s:lpHn},{v:"",s:lpHe},
+          {f:`IF(Pajak!$B$7="Ya",C${rw}/(1+Pajak!$B$6),C${rw})`,v:dpp,s:lpHn},
+          {f:`E${rw}*Pajak!$B$6`,v:pj,s:pTax}]);
+      }
+    }
+    {const e=lq.length,fx=e>=lqFirst&&(lqJml>0),nb=st({fill:LINE_BG,b:1,bd:"total",fmt:"#,##0"});
+    const F=(c,val,sty)=>fx?{f:`SUM(${c}${lqFirst}:${c}${e})`,v:val,s:sty}:{v:val,s:sty};
+    lq.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},F("D",lqJml,nb),F("E",lqDppT,nb),F("F",lqPjkT,st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}))]);}
+    const lqHt={...BAN_HT,7:30,[lq.length-1]:24};
+    /* lebar kolom Uraian untuk kedua sheet pajak: pas dengan isi terpanjang (baris rincian, indent 3), tanpa ruang kosong berlebih */
+    const lpUrW=(()=>{let m=0;for(const r of [...lp,...lq]){const c=r[1],a=r[2];if(c&&a&&typeof a.v==="number"&&typeof c.v==="string")m=Math.max(m,txtW(c.v))}return Math.max(30,Math.ceil(m*1.04+1.8*3+1))})();
 
     /* 10-11. Buku Kas (tunai) dan Buku Bank (QRIS/transfer): format debit-kredit, saldo berjalan, saldo awal & akhir, kolom tanda tangan */
     const bkNo=st({bd:1,h:"center",c:MUT}),bkIn=st({bd:1,fmt:"#,##0",c:GRN}),bkOut=st({bd:1,fmt:"#,##0",c:RED}),bkSal=st({bd:1,fmt:money,b:1}),
@@ -3129,7 +3174,10 @@ async function exportExcel(){
       charts.push({c1:3,o1:14,r1:14,ro1:11,c2:5,o2:0,r2:24,ro2:0,xml:chartDaily(nDay,dd,mm,kk)});
     }
     /* warna tab tiap sheet (urut sesuai daftar sheet di bawah) */
-    const TAB_WARNA=["0E8A5F","2E7D32","1565C0","546E7A","7CB342","EF6C00","6A1B9A","C4262F","F9A825","00838F","AD1457"];
+    const TAB_WARNA=["0E8A5F","2E7D32","1565C0","546E7A","7CB342","EF6C00","6A1B9A","C4262F","F9A825","00838F","AD1457","6D4C41"];
+    /* sheet Lap Pajak dan Lap Pajak 150rb memakai lebar kolom yang sama persis: ambil yang terlebar dari hasil pas-isi keduanya (kolom Uraian sudah dikunci di lpUrW) */
+    const lpOpt={widths:[14,lpUrW,22,18,18,18],keep:[1],ht:lpHt,freeze:9,land:false,drawing:!!logo},lqOpt={...lpOpt,ht:lqHt};
+    {const a=fitWidths(lp,lpOpt),b=fitWidths(lq,lqOpt),m=a.map((x,i)=>Math.max(x,b[i]));lpOpt.widths=m;lqOpt.widths=m;lpOpt.keep=lqOpt.keep=m.map((_,i)=>i)}
     const sheets=[
       ["Ringkasan",sheetXml(sumRows,{keep:[3,4],widths:[34,18,12,66,66],ht:sumHt,freeze:3,land:true,drawing:true})],
       ["Buku Kas",bukuSheet(false)],
@@ -3141,13 +3189,14 @@ async function exportExcel(){
       ["Tim Main",sheetXml(tim,{widths:[13,11,20,28,timL.some(r=>r.lawan)?24:16,13,8,16,11,24,timL.some(r=>r.batal||r.extra)?20:14,timL.some(r=>r.alasan)?36:16],ht:timHt,freeze:4,filter:`A4:L${lastTim}`,land:true,drawing:!!logo})],
       ["Pajak",sheetXml(pjk,{merges:["C5:F5","C6:F6","C7:F7",`C${simR}:F${simR}`,`C${simR+1}:F${simR+1}`],widths:[44,18,20,20,22,22],ht:pjkHt,freeze:3,dv:pjkDv,land:true,drawing:!!logo})],
       ["Pajak Harian",sheetXml(pdRows,{widths:[14,12,19,17,21,21,20],ht:pdHt,freeze:4,filter:`A4:G${pdLast}`,land:true,drawing:!!logo})],
-      ["Lap Pajak",sheetXml(lp,{widths:[14,62,22,18,18,18],ht:lpHt,freeze:9,land:false,drawing:!!logo})]
+      ["Lap Pajak",sheetXml(lp,lpOpt)],
+      ["Lap Pajak 150rb",sheetXml(lq,lqOpt)]
     ];
-    const hasDr=[true,true,true,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo];
+    const hasDr=[true,true,true,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo];
     const files=[
       ["[Content_Types].xml",XA+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${hasDr[i]?`<Override PartName="/xl/drawings/drawing${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`:""}`).join("")}${charts.map((_,i)=>`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join("")}</Types>`],
       ["_rels/.rels",XA+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-      ["xl/workbook.xml",XA+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NS_R}"><bookViews><workbookView tabRatio="1000" activeTab="0"/></bookViews><sheets>${sheets.map(([n],i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets><definedNames>${sheets.map(([n],i)=>`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xe(n)}'!$1:$${[3,6,6,4,3,3,4,4,3,4,9][i]}</definedName>`).join("")}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+      ["xl/workbook.xml",XA+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NS_R}"><bookViews><workbookView tabRatio="1000" activeTab="0"/></bookViews><sheets>${sheets.map(([n],i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets><definedNames>${sheets.map(([n],i)=>`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xe(n)}'!$1:$${[3,6,6,4,3,3,4,4,3,4,9,9][i]}</definedName>`).join("")}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
       ["xl/_rels/workbook.xml.rels",XA+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${NS_R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="${NS_R}/styles" Target="styles.xml"/></Relationships>`],
       ["xl/styles.xml",Y.xml()],
       ...sheets.map(([,x],i)=>[`xl/worksheets/sheet${i+1}.xml`,x.replace("<sheetPr>",`<sheetPr><tabColor rgb="FF${TAB_WARNA[i%TAB_WARNA.length]}"/>`)])
