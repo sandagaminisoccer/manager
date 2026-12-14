@@ -1503,10 +1503,15 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
 #view-ulasan .ul-form textarea:focus{background:#fff;border-color:#17616b;outline:0;box-shadow:0 0 0 3px rgba(23,97,107,.15)}
 #view-ulasan .ul-form .ul-actions .ul-send{background:linear-gradient(135deg,#1b6f7a,#124c55);border-radius:12px;box-shadow:0 8px 16px -10px rgba(18,76,85,.8)}
 @media (min-width:1100px){
-  #view-ulasan:not([hidden]){display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);column-gap:20px;align-items:start}
+  /* kolom kiri: ringkasan + filter menempel di atas; kolom kanan: daftar ulasan */
+  #view-ulasan:not([hidden]){display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:24px;align-items:start}
   #view-ulasan #ulSum{grid-column:1;grid-row:1}
-  #view-ulasan #ulFilters{grid-column:1;grid-row:2}
-  #view-ulasan #ulBody{grid-column:2;grid-row:1 / span 2}
+  #view-ulasan #ulFilters{grid-column:1;grid-row:2;align-self:start;position:sticky;top:96px;flex-wrap:wrap!important}
+  #view-ulasan #ulFilters button{flex:1 1 calc(50% - 6px)!important}
+  #view-ulasan #ulBody{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px;align-items:start}
+  #view-ulasan #ulBody .ul-item{margin-bottom:0}
+  #view-ulasan #ulBody .ul-empty{grid-column:1 / -1}
+  #view-ulasan #ulSum .card{margin-bottom:12px}
 }
 </style>
 
