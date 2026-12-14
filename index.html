@@ -1407,6 +1407,111 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
   .tabs>.sq.dk.in::before{top:-10px;left:18%;right:18%}
 }
 </style>
+
+<style id="ulasan-style">
+/* ===== Ulasan customer ===== */
+.tab.has-new::after{content:"";position:absolute;top:2px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#e0414b;box-shadow:0 0 0 2px #fff}
+@media (max-width:420px){.tab,.tab.dl,.tab.dl[hidden]{font-size:10px!important}.fab{margin-left:2px!important;margin-right:2px!important}}
+.ul-sum{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ul-avg{text-align:center;min-width:92px}
+.ul-avg b{display:block;font:800 40px/1 var(--display);color:var(--navy-900)}
+.ul-avg small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.ul-st{white-space:nowrap;letter-spacing:1px}
+.ul-st span{color:#d5dde8}.ul-st span.on{color:#f5a623}
+.ul-bars{flex:1;min-width:150px;display:flex;flex-direction:column;gap:4px}
+.ul-bar{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--muted)}
+.ul-bar em{font-style:normal;width:10px;text-align:right}
+.ul-bar i{flex:1;height:7px;border-radius:99px;background:#e6edf5;overflow:hidden}
+.ul-bar i u{display:block;height:100%;background:#f5a623;border-radius:99px}
+.ul-bar span{width:24px;text-align:right}
+.ul-item{background:#fff;border:1px solid rgba(20,50,100,.07);border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:var(--shadow-s)}
+.ul-item.hid{opacity:.7;border-style:dashed}
+.ul-top{display:flex;align-items:center;gap:10px}
+.ul-ava{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--navy-800);color:#fff;font-weight:800}
+.ul-ava.anon{background:#9aa9bb}
+.ul-who{flex:1;min-width:0}
+.ul-who b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ul-who small{color:var(--muted);font-size:12.5px}
+.ul-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.ul-tag{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef2f7;color:#41536b}
+.ul-tag.t-pujian{background:#dcfce7;color:#166534}.ul-tag.t-saran{background:#fef3c7;color:#92400e}.ul-tag.t-kritik{background:#fee2e2;color:#991b1b}
+.ul-tag.s-belum{background:#fff1d6;color:#9a5a10}.ul-tag.s-sudah{background:#e2f6ed;color:#0e8a5f}.ul-tag.s-hid{background:#e5e7eb;color:#4b5563}
+.ul-text{margin:9px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ul-reply{margin-top:9px;padding:10px 12px;border-radius:12px;background:#eaf5f5;border-left:4px solid var(--navy-800)}
+.ul-reply.r-manajer{background:#eef2fb;border-left-color:#1d5099}
+.ul-reply-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-weight:600}
+.ul-reply-h b{background:var(--navy-800);color:#fff;border-radius:999px;padding:2px 9px;font-size:11px}
+.ul-reply.r-manajer .ul-reply-h b{background:#1d5099}
+.ul-reply-h button{margin-left:auto;border:0;background:none;color:var(--out);font-size:12px;font-weight:700;text-decoration:underline;padding:2px}
+.ul-reply p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ul-form{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.ul-form textarea{width:100%;border:1.5px solid #cdd7e5;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;min-height:72px;resize:vertical;background:#fff}
+.ul-form textarea:focus{border-color:var(--navy-700);outline:3px solid rgba(44,196,234,.25)}
+.ul-form button{align-self:flex-end;border:0;border-radius:12px;padding:10px 18px;font-weight:700;color:#fff;background:var(--navy-800)}
+.ul-form button[disabled]{opacity:.6}
+</style>
+<style id="manajer-dock-ulasan">
+/* ===== Dock bawah HP: rapi, rata, label ringkas ===== */
+@media (max-width:599px){
+  .tabs{display:grid!important;grid-template-columns:1fr 1fr 74px 1fr 1fr 1fr!important;align-items:end!important;gap:0!important;padding:8px 6px calc(8px + var(--safe-b))!important;border-radius:26px 26px 0 0!important;box-shadow:0 -10px 30px -14px rgba(18,76,85,.32)!important}
+  .tabs>.sq,.tabs>.sq.dk{display:none!important}
+  .tab,.tab.dl,.tab.dl[hidden]{flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;width:100%!important;min-width:0!important;padding:2px 0!important;font-size:10.5px!important;font-weight:600!important;line-height:1.1!important;white-space:nowrap!important;color:#8a9ca1!important;background:none!important}
+  .tab .tl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .tab svg{box-sizing:border-box!important;width:44px!important;height:28px!important;padding:2.5px 13px!important;border-radius:999px!important;background:none!important;transition:background .18s,color .18s!important}
+  .tab[aria-selected=true]{color:var(--navy-800)!important;font-weight:800!important}
+  .tab[aria-selected=true] svg{background:#dcefef!important;color:var(--navy-800)!important;stroke-width:2.2!important}
+  .tab.has-new::after{top:0!important;left:calc(50% + 8px)!important}
+  .fab{grid-column:3!important;justify-self:center!important;width:56px!important;height:56px!important;margin:-30px 0 0!important;box-shadow:0 0 0 5px #fff,0 12px 20px -8px rgba(18,76,85,.75)!important}
+  .fab svg{width:26px!important;height:26px!important}
+}
+/* ===== Ulasan: aksi hapus & kirim ===== */
+.ul-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ul-form .ul-actions button{align-self:auto}
+.ul-form .ul-actions .ul-del{display:inline-flex;align-items:center;gap:6px;background:#fff1f1;color:#c62f3a;border:1px solid #f6d3d6;padding:10px 14px;border-radius:12px;font-weight:700;font-size:13px}
+.ul-form .ul-actions .ul-del svg{width:16px;height:16px}
+.ul-form .ul-actions .ul-del:active{background:#fde0e2}
+.ul-form .ul-actions .ul-send{margin-left:auto}
+</style>
+<style id="manajer-dock-center">
+.top-xls{display:none}
+@media (max-width:599px){
+  /* dock simetris: 2 menu | tombol + | 2 menu, tombol + tepat di tengah layar */
+  .tabs{grid-template-columns:1fr 1fr 76px 1fr 1fr!important}
+  .tab.dl,.tab.dl[hidden]{display:none!important}
+  /* Unduh Excel pindah ke header */
+  .top-xls{display:grid;place-items:center;flex:none;width:34px;height:34px;margin-left:8px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#e6f4f5}
+  .top-xls svg{width:18px;height:18px}
+  .top-xls:active{background:rgba(255,255,255,.28)}
+}
+</style>
+<style id="manajer-ulasan-rapi">
+/* ===== Ulasan manajer: bersih & rapi, sejalan dengan halaman ulasan customer ===== */
+#view-ulasan #ulFilters{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;margin:0 0 12px!important}
+#view-ulasan #ulFilters button{flex:1 1 auto!important;display:flex;align-items:center;justify-content:center;gap:4px;height:38px;min-width:0;padding:0 8px!important;font-size:12px!important;font-weight:700!important;white-space:nowrap!important;border-radius:999px!important;border:1px solid #e2e8f0!important;background:#fff!important;color:#475569!important;box-shadow:none!important}
+#view-ulasan #ulFilters button[aria-pressed=true]{background:#17616b!important;border-color:#17616b!important;color:#fff!important;box-shadow:0 6px 14px -6px rgba(18,76,85,.6)!important}
+#view-ulasan #ulFilters .fc{margin:0!important;font-size:11px;font-weight:800;opacity:.75}
+#view-ulasan #ulSum .card{border-radius:22px;padding:18px 16px;margin-bottom:12px}
+#view-ulasan .ul-empty{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px!important;margin:0;background:#fff;border-radius:20px;box-shadow:0 8px 22px rgba(15,23,42,.08)}
+#view-ulasan .ul-empty::before{content:"★"!important;display:grid!important;place-items:center;flex:none;width:32px!important;height:32px!important;margin:0!important;border-radius:50%;background:#e8f3f4!important;background-image:none!important;color:#17616b;font-size:.95rem;line-height:1}
+#view-ulasan .ul-empty b{margin:0!important;font-family:inherit!important;font-size:14px!important;font-weight:700!important;color:#64748b!important}
+#view-ulasan .ul-item{border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 8px 22px rgba(15,23,42,.08)}
+#view-ulasan .ul-tags{margin-top:10px}
+#view-ulasan .ul-text{font-size:14.5px;line-height:1.5;color:#334155}
+#view-ulasan .ul-form{margin-top:12px;padding-top:12px;border-top:1px solid #eef2f7}
+#view-ulasan .ul-form textarea{min-height:60px;resize:none;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc;padding:11px 13px;font-size:16px}
+#view-ulasan .ul-form textarea::placeholder{color:#a3afc0}
+#view-ulasan .ul-form textarea:focus{background:#fff;border-color:#17616b;outline:0;box-shadow:0 0 0 3px rgba(23,97,107,.15)}
+#view-ulasan .ul-form .ul-actions .ul-send{background:linear-gradient(135deg,#1b6f7a,#124c55);border-radius:12px;box-shadow:0 8px 16px -10px rgba(18,76,85,.8)}
+@media (min-width:1100px){
+  #view-ulasan:not([hidden]){display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);column-gap:20px;align-items:start}
+  #view-ulasan #ulSum{grid-column:1;grid-row:1}
+  #view-ulasan #ulFilters{grid-column:1;grid-row:2}
+  #view-ulasan #ulBody{grid-column:2;grid-row:1 / span 2}
+}
+</style>
+
+
+
 </head>
 <body>
 
@@ -1418,13 +1523,15 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
     </div>
     <nav class="tabs" role="tablist" aria-label="Menu utama">
       <button class="tab" role="tab" data-act="tab" data-v="laporan" aria-selected="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Laporan</button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tl">Laporan</span></button>
       <button class="tab" role="tab" data-act="tab" data-v="tim" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m12 8 3.5 2.5-1.3 4.1H9.8l-1.3-4.1zM12 3v5M20.5 9.5 15.5 10.5M3.5 9.5l5 1M17 19l-2.8-4.4M7 19l2.8-4.4"/></svg>Tim Main</button>
       <button type="button" class="fab" data-act="add" data-t="pemasukan" title="Catat transaksi" aria-label="Catat transaksi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button class="tab" role="tab" data-act="tab" data-v="catatan" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h3"/></svg>Catatan Saya</button>
-      <button class="tab dl" type="button" data-act="excel" title="Unduh laporan Excel" aria-label="Unduh Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Unduh Excel</button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h3"/></svg><span class="tl">Catatan</span></button>
+      <button class="tab" role="tab" data-act="tab" data-v="ulasan" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v3.5l4.5-3.5H20a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"/><path d="M12 7.6l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/></svg>Ulasan</button>
+      <button class="tab dl" type="button" data-act="excel" title="Unduh laporan Excel" aria-label="Unduh Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="tl">Excel</span></button>
       <button type="button" class="sq dk in" data-act="add" data-t="pemasukan" title="Catat pemasukan" aria-label="Catat pemasukan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Pemasukan</button>
       <button type="button" class="sq dk out" data-act="add" data-t="pengeluaran" title="Catat pengeluaran" aria-label="Catat pengeluaran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg>Pengeluaran</button>
     </nav>
@@ -1433,6 +1540,7 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
       <button type="button" class="side-card" id="sideNext" data-act="gotim"></button>
     </div>
     <div class="net" id="net"><i></i><span>Terhubung</span></div>
+    <button type="button" class="top-xls" data-act="excel" title="Unduh laporan Excel" aria-label="Unduh Excel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
   </div>
 </header>
 
@@ -1523,6 +1631,13 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
       <button data-act="filter" data-v="pengeluaran" aria-pressed="false">Pengeluaran</button>
     </div>
     <div id="catBody"></div>
+  </section>
+
+  <!-- ===== ULASAN CUSTOMER ===== -->
+  <section id="view-ulasan" hidden>
+    <div id="ulSum"></div>
+    <div class="filters" id="ulFilters" role="group" aria-label="Filter ulasan"></div>
+    <div id="ulBody"></div>
   </section>
 </main>
 
@@ -1615,6 +1730,7 @@ function startGlobal(){
   watch("mPengeluaran",ref(db,"manajer/pengeluaran"));
   watch("member",ref(db,"member"));
   watch("batal",ref(db,"bookingBatal"));
+  watch("ulasan",ref(db,"ulasan"));
   startToday();
 }
 /* data khusus "hari ini" untuk widget sidebar (terpisah dari periode yang sedang dibuka) */
@@ -2274,15 +2390,16 @@ function renderSide(){
 }
 setInterval(renderSide,60000);
 function render(){
-  renderNet();renderSide();
+  renderNet();renderSide();ulBadge();
   $("#view-laporan").hidden=S.tab!=="laporan";
   $("#view-tim").hidden=S.tab!=="tim";
   $("#view-catatan").hidden=S.tab!=="catatan";
+  $("#view-ulasan").hidden=S.tab!=="ulasan";
   $$(".tab[data-v]").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===S.tab));
   $(".tab.dl").hidden=S.tab!=="laporan";
-  const PH={laporan:["Laporan Keuangan","Ringkasan pemasukan, pengeluaran, dan saldo"],tim:["Tim Main","Jadwal main dan status pembayaran"],catatan:["Catatan Saya","Pemasukan & pengeluaran yang kamu catat sendiri"]}[S.tab];
+  const PH={laporan:["Laporan Keuangan","Ringkasan pemasukan, pengeluaran, dan saldo"],tim:["Tim Main","Jadwal main dan status pembayaran"],catatan:["Catatan Saya","Pemasukan & pengeluaran yang kamu catat sendiri"],ulasan:["Ulasan Customer","Bintang dan komentar dari customer"]}[S.tab];
   $("#phT").textContent=PH[0];$("#phS").textContent=PH[1];
-  if(S.tab==="laporan")renderLaporan();else if(S.tab==="tim")renderTim();else renderCatatan();
+  if(S.tab==="laporan")renderLaporan();else if(S.tab==="tim")renderTim();else if(S.tab==="ulasan")renderUlasan();else renderCatatan();
 }
 
 /* ---------- form catat ---------- */
@@ -3222,6 +3339,81 @@ async function exportExcel(){
 }
 
 /* ---------- mulai ---------- */
+
+/* ---------- ulasan customer: lihat & balas ---------- */
+const UL={filter:"semua",drafts:{},dirty:false,busy:{}};
+const ulDate=ts=>{const d=new Date(Number(ts)||0);return`${d.getDate()} ${BULAN[d.getMonth()].slice(0,3)} ${d.getFullYear()}`};
+const ulStars=n=>{let h="";for(let i=1;i<=5;i++)h+=`<span class="${i<=n?"on":""}">★</span>`;return`<span class="ul-st" role="img" aria-label="${n} dari 5 bintang">${h}</span>`};
+const ulJenis={pujian:"Pujian",saran:"Saran",kritik:"Kritik"};
+function ulList(){
+  return Object.entries(S.d.ulasan||{}).map(([id,x])=>x&&typeof x==="object"?{id,...x}:null)
+    .filter(x=>x&&Number(x.bintang)>=1).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+}
+const ulReps=x=>Object.entries(x.balasan||{}).map(([rid,r])=>r&&r.teks?{rid,...r}:null).filter(Boolean).sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
+function ulBadge(){
+  const n=ulList().filter(x=>x.sembunyi!==true&&!ulReps(x).length).length;
+  $$(".tab[data-v=ulasan]").forEach(t=>t.classList.toggle("has-new",n>0));
+}
+function renderUlasan(){
+  const box=$("#ulBody");if(!box)return;
+  const ae=document.activeElement;
+  if(ae&&ae.tagName==="TEXTAREA"&&box.contains(ae)){UL.dirty=true;return}
+  UL.dirty=false;
+  if(S.d.ulasan==null){$("#ulSum").innerHTML="";$("#ulFilters").innerHTML="";box.innerHTML=`<div class="empty ul-empty"><b>Memuat ulasan…</b></div>`;return}
+  const all=ulList(),vis=all.filter(x=>x.sembunyi!==true);
+  const belum=vis.filter(x=>!ulReps(x).length),sudah=vis.length-belum.length,hid=all.length-vis.length;
+  /* ringkasan */
+  if(!vis.length)$("#ulSum").innerHTML="";
+  else{
+    const c=[0,0,0,0,0,0];let sum=0;
+    vis.forEach(x=>{const b=Math.min(5,Math.max(1,Math.round(Number(x.bintang)||0)));c[b]++;sum+=b});
+    const avg=sum/vis.length;
+    let bars="";for(let s=5;s>=1;s--)bars+=`<div class="ul-bar"><em>${s}</em><i><u style="width:${Math.round(c[s]/vis.length*100)}%"></u></i><span>${c[s]}</span></div>`;
+    $("#ulSum").innerHTML=`<div class="card"><div class="ul-sum"><div class="ul-avg"><b>${avg.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1})}</b>${ulStars(Math.round(avg))}<small>${vis.length} ulasan · ${belum.length} belum dibalas</small></div><div class="ul-bars">${bars}</div></div></div>`;
+  }
+  const F=[["semua","Semua",all.length],["belum","Belum",belum.length],["sudah","Sudah",sudah],["hid","Tersembunyi",hid]];
+  $("#ulFilters").innerHTML=F.map(([v,l,n])=>`<button type="button" data-ulf="${v}" aria-pressed="${UL.filter===v}">${l}<span class="fc">${n}</span></button>`).join("");
+  let rows=all;
+  if(UL.filter==="belum")rows=belum;else if(UL.filter==="sudah")rows=vis.filter(x=>ulReps(x).length);else if(UL.filter==="hid")rows=all.filter(x=>x.sembunyi===true);
+  if(!rows.length){box.innerHTML=`<div class="empty ul-empty"><b>${all.length?"Tidak ada ulasan di sini":"Belum ada ulasan"}</b></div>`;return}
+  box.innerHTML=rows.slice(0,100).map(x=>{
+    const anon=!x.nama||x.anonim,nama=anon?"Anonim":String(x.nama),reps=ulReps(x),hidd=x.sembunyi===true;
+    const rp_=reps.map(r=>{const m=r.peran==="manajer";return`<div class="ul-reply ${m?"r-manajer":"r-admin"}"><div class="ul-reply-h"><b>${m?"Manajer":"Admin"}</b><span>${!m&&r.oleh?esc(r.oleh)+" · ":""}${esc(ulDate(r.ts))}</span>${m?`<button type="button" data-ulact="delrep" data-id="${esc(x.id)}" data-rid="${esc(r.rid)}">Hapus</button>`:""}</div><p>${esc(r.teks)}</p></div>`}).join("");
+    return`<article class="ul-item${hidd?" hid":""}"><div class="ul-top"><div class="ul-ava${anon?" anon":""}">${esc(anon?"?":nama.charAt(0).toUpperCase())}</div><div class="ul-who"><b>${esc(nama)}</b><small>${esc(ulDate(x.ts))}</small></div>${ulStars(Math.round(Number(x.bintang)))}</div>
+      <div class="ul-tags">${hidd?`<span class="ul-tag s-hid">Disembunyikan admin</span>`:reps.length?`<span class="ul-tag s-sudah">Sudah dibalas</span>`:`<span class="ul-tag s-belum">Belum dibalas</span>`}</div>
+      ${x.teks?`<p class="ul-text">${esc(x.teks)}</p>`:""}${rp_}
+      <div class="ul-form"><textarea data-ulid="${esc(x.id)}" maxlength="500" placeholder="Tulis balasan sebagai Manajer…">${esc(UL.drafts[x.id]||"")}</textarea><div class="ul-actions"><button type="button" class="ul-del" data-ulact="delrev" data-id="${esc(x.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3"/></svg>Hapus ulasan</button><button type="button" class="ul-send" data-ulact="send" data-id="${esc(x.id)}"${UL.busy[x.id]?" disabled":""}>Kirim balasan</button></div></div></article>`;
+  }).join("");
+}
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches("textarea[data-ulid]"))UL.drafts[t.dataset.ulid]=t.value});
+document.addEventListener("focusout",()=>{if(UL.dirty)setTimeout(()=>{if(UL.dirty&&!(document.activeElement&&document.activeElement.tagName==="TEXTAREA"))schedule()},150)});
+document.addEventListener("click",async e=>{
+  if(e.target.closest&&e.target.closest("[data-ulf],[data-ulact]")&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  const f=e.target.closest&&e.target.closest("[data-ulf]");
+  if(f){UL.filter=f.dataset.ulf;renderUlasan();return}
+  const b=e.target.closest&&e.target.closest("[data-ulact]");if(!b)return;
+  const id=b.dataset.id;
+  if(b.dataset.ulact==="send"){
+    const teks=String(UL.drafts[id]||"").trim().slice(0,500);
+    if(!teks){toast("Tulis balasan dulu");return}
+    if(UL.busy[id])return;UL.busy[id]=true;b.disabled=true;b.textContent="Mengirim…";
+    try{
+      const r=await withTimeout(push(ref(db,`ulasan/${id}/balasan`),{oleh:"Manajer",peran:"manajer",teks,ts:Date.now()}),8000);
+      delete UL.drafts[id];
+      toast(r==="ok"?"Balasan terkirim dan tampil di menu Ulasan customer":"Tersimpan di perangkat, akan terkirim saat tersambung.");
+    }catch(err){console.error(err);toast("Gagal mengirim balasan: "+(err&&err.message||"coba lagi"))}
+    finally{delete UL.busy[id];UL.dirty=false;schedule()}
+  }else if(b.dataset.ulact==="delrev"){
+    if(!confirm("Hapus ulasan ini? Balasan pada ulasan ini juga ikut terhapus."))return;
+    try{await withTimeout(remove(ref(db,`ulasan/${id}`)),6000);delete UL.drafts[id];toast("Ulasan dihapus")}
+    catch(err){console.error(err);toast("Gagal menghapus ulasan: "+(err&&err.message||"coba lagi"))}
+  }else if(b.dataset.ulact==="delrep"){
+    if(!confirm("Hapus balasan ini?"))return;
+    try{await withTimeout(remove(ref(db,`ulasan/${id}/balasan/${b.dataset.rid}`)),6000);toast("Balasan dihapus")}
+    catch(err){console.error(err);toast("Gagal menghapus: "+(err&&err.message||"coba lagi"))}
+  }
+});
+
 startGlobal();syncSubs();render();
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
