@@ -3039,7 +3039,7 @@ async function exportExcel(){
 
     /* 7. Pajak: hitungan PBJT Jasa Kesenian dan Hiburan (Kab. Hulu Sungai Selatan), semua pakai rumus Excel. Objek pajak = sewa lapangan (lapangan, DP, pelunasan member) */
     const TARIF=0.1;   /* Perda Kab. HSS No. 9 Tahun 2023 Pasal 28: 10% */
-    const NPWP="";   /* isi nomor NPWP di sini supaya tampil otomatis di sheet Lap Pajak */
+    const NPWP="";   /* isi nomor NPWP di sini supaya tampil otomatis di sheet Lap Pajak Real */
     const iNum=st({fill:"FFF3C4",c:"1D5099",b:1,bd:1,fmt:"#,##0"}),iPct=st({fill:"FFF3C4",c:"1D5099",b:1,bd:1,fmt:"0.0%",h:"center"}),iTxt=st({fill:"FFF3C4",c:"1D5099",b:1,bd:1,h:"center"});
     const pNote=st({i:1,c:MUT,indent:1}),pBold=st({bd:1,fmt:"#,##0",b:1}),pTax=st({bd:1,fmt:"#,##0",b:1,c:RED,fill:RED_SF});
     const nvH=(a,b,c)=>[{v:a,s:hNl},{v:b,s:hN},{v:c||"",s:hNl},{v:"",s:hNl},{v:"",s:hNl},{v:"",s:hNl}];
@@ -3190,7 +3190,7 @@ async function exportExcel(){
     lp.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},F("D",lpJml,nb),F("E",lpDppT,nb),F("F",lpPjkT,st({fill:RED_BG,c:RED,b:1,bd:"total",fmt:"#,##0"}))]);}
     const lpHt={...BAN_HT,7:30,[lp.length-1]:24};
 
-    /* 9b. Lap Pajak 150rb: laporan pajak versi harga tetap Rp150.000 per tim, maksimal 2 tim per hari (tim ke-3 dst di hari yang sama tidak dihitung). Harga tetap FLAT_HARGA */
+    /* 9b. Lap Pajak Rekayasa (dulu 150rb): laporan pajak versi harga tetap Rp150.000 per tim, maksimal 2 tim per hari (tim ke-3 dst di hari yang sama tidak dihitung). Harga tetap FLAT_HARGA */
     const FLAT_HARGA=150000,FLAT_MAXTIM=2;
         const lq=[...banner(6,"LAPORAN KEUANGAN SANDAGA MINISOCCER 1"),
       [{v:"Alamat",s:lpLbl},{v:"Jln. Singakarsa - Pandai Muka",s:lpIn}],
@@ -3297,7 +3297,7 @@ async function exportExcel(){
     }
     /* warna tab tiap sheet (urut sesuai daftar sheet di bawah) */
     const TAB_WARNA=["0E8A5F","2E7D32","1565C0","546E7A","7CB342","EF6C00","6A1B9A","C4262F","F9A825","00838F","AD1457","6D4C41"];
-    /* sheet Lap Pajak dan Lap Pajak 150rb memakai lebar kolom yang sama persis: ambil yang terlebar dari hasil pas-isi keduanya (kolom Uraian sudah dikunci di lpUrW) */
+    /* sheet Lap Pajak Real dan Lap Pajak Rekayasa memakai lebar kolom yang sama persis: ambil yang terlebar dari hasil pas-isi keduanya (kolom Uraian sudah dikunci di lpUrW) */
     const lpOpt={widths:[14,lpUrW,22,18,18,18],keep:[1],ht:lpHt,freeze:9,land:false,drawing:!!logo},lqOpt={...lpOpt,ht:lqHt};
     {const a=fitWidths(lp,lpOpt),b=fitWidths(lq,lqOpt),m=a.map((x,i)=>Math.max(x,b[i]));lpOpt.widths=m;lqOpt.widths=m;lpOpt.keep=lqOpt.keep=m.map((_,i)=>i)}
     const sheets=[
@@ -3311,8 +3311,8 @@ async function exportExcel(){
       ["Tim Main",sheetXml(tim,{widths:[13,11,20,28,timL.some(r=>r.lawan)?24:16,13,8,16,11,24,timL.some(r=>r.batal||r.extra)?20:14,timL.some(r=>r.alasan)?36:16],ht:timHt,freeze:4,filter:`A4:L${lastTim}`,land:true,drawing:!!logo})],
       ["Pajak",sheetXml(pjk,{merges:["C5:F5","C6:F6","C7:F7",`C${simR}:F${simR}`,`C${simR+1}:F${simR+1}`],widths:[44,18,20,20,22,22],ht:pjkHt,freeze:3,dv:pjkDv,land:true,drawing:!!logo})],
       ["Pajak Harian",sheetXml(pdRows,{widths:[14,12,19,17,21,21,20],ht:pdHt,freeze:4,filter:`A4:G${pdLast}`,land:true,drawing:!!logo})],
-      ["Lap Pajak",sheetXml(lp,lpOpt)],
-      ["Lap Pajak 150rb",sheetXml(lq,lqOpt)]
+      ["Lap Pajak Real",sheetXml(lp,lpOpt)],
+      ["Lap Pajak Rekayasa",sheetXml(lq,lqOpt)]
     ];
     const hasDr=[true,true,true,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo,!!logo];
     const files=[
