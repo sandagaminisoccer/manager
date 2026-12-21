@@ -2232,6 +2232,9 @@ function timDay(date,today,src=S.d){
     const ket=String(it.ket||""),mj=/\((\d{1,2})[:.]?\d{0,2}\s*-/.exec(ket),jamP=mj?hv(parseInt(mj[1],10)):null;
     const cands=[[cleanNm(it.timNamaBersih||ket.replace(/\s*\(.*$/,"").replace(/^Pelunasan\s+/i,"")),Number(it.jumlah1!=null?it.jumlah1:it.jumlah||0),isFreeP(it,1)]];
     if(it.timNama2)cands.push([cleanNm(it.timNama2),Number(it.jumlah2||0),isFreeP(it,2)]);
+    /* samakan dengan Laporan: jumlah tim ke-2 yang tidak punya kartu sendiri (nama kosong / tidak ada di jadwal) tetap dihitung ke tim ke-1 */
+    if(cands.length>1&&cands[1][1]>0&&!live_.some(r=>nm(r.nama)===cands[1][0]||(r.nama2&&nm(r.nama2)===cands[1][0]))){cands[0][1]+=cands[1][1];cands.length=1}
+    else if(cands.length===1){const j2=Number(it.jumlah2||0);if(j2>0)cands[0][1]+=j2}
     for(const[n,amt,fr]of cands){
       if(!n||!(amt>0||fr))continue;
       const tr=live_.filter(r=>nm(r.nama)===n||(r.nama2&&nm(r.nama2)===n));
