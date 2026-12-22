@@ -2385,14 +2385,15 @@ function renderTim(){
     let ulasanBtn="";
     if(c&&date<=today&&timStatus(r,c,date,today).k==="lunas"){
       if(r.tipe==="sparing"||r.nama2){
-        /* sparing: selalu 2 tombol. Tanpa nomor WA, kontak dipilih di WhatsApp */
+        /* sparing: selalu 2 tombol. Tanpa nomor WA, tombol dimatikan */
         ulasanBtn=`<div class="ulasan-duo">`+[r.nama,r.nama2||""].map((tim,i)=>{
           const wa=tim?waTim(tim,date,r.jam):"",nama=tim||`Lawan ${r.nama}`;
-          return `<button type="button" class="btn-ulasan" data-act="ulasanwa" data-wa="${encodeURIComponent(wa)}" data-nama="${encodeURIComponent(nama)}"><span>⭐ Ulasan Tim ${i+1}</span><small>${esc(tim||"Pilih kontak")}</small></button>`;
+          return `<button type="button" class="btn-ulasan"${wa?` data-act="ulasanwa" data-wa="${encodeURIComponent(wa)}" data-nama="${encodeURIComponent(nama)}"`:" disabled"}><span>⭐ Ulasan Tim ${i+1}</span><small>${esc(tim||"Tim belum ada")}${wa?"":" · WA belum ada"}</small></button>`;
         }).join("")+`</div>`;
       }else for(const tim of [r.nama,r.nama2].filter(Boolean)){
         const wa=waTim(tim,date,r.jam);
-        if(wa)ulasanBtn+=`<button type="button" class="btn-ulasan" data-act="ulasanwa" data-wa="${encodeURIComponent(wa)}" data-nama="${encodeURIComponent(tim)}">⭐ Kirim ulasan${r.nama2?" · "+esc(tim):""}</button>`;
+        const label=r.nama2?" · "+esc(tim):"";
+        ulasanBtn+=wa?`<button type="button" class="btn-ulasan" data-act="ulasanwa" data-wa="${encodeURIComponent(wa)}" data-nama="${encodeURIComponent(tim)}">⭐ Kirim ulasan${label}</button>`:`<button type="button" class="btn-ulasan" disabled>Nomor WA belum ada${label}</button>`;
       }
     }
     h+=`<div class="slot${live?" now":""}${r.batal?" batal":""}"><div class="slot-time"><b>${jamFmt(r.jam)}</b><span>s/d ${endLbl}</span><small>${r.n} jam</small></div><div><div class="slot-name">${names}</div>${r.extra.length?`<div class="slot-extra">Bersama: ${esc(r.extra.join(", "))}</div>`:""}<div class="chips">${chips}</div>${r.batal&&r.alasan?`<div class="cx-reason">Alasan batal: <b>${esc(r.alasan)}</b></div>`:""}</div>${payHtml}${ulasanBtn}</div>`;
@@ -3490,7 +3491,7 @@ if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){
   if(window.ResizeObserver){var t=document.querySelector('.top');if(t)new ResizeObserver(setTopH).observe(t);}
 })();
 </script>
-<style id="btn-ulasan-css">.slot>.ulasan-duo{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ulasan-duo>.btn-ulasan{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:52px;padding:8px;border:1px solid #f3d27a;border-radius:14px;background:#fff8e6;color:#8a5a00;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}.ulasan-duo small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600}.slot>.btn-ulasan{grid-column:1/-1;width:100%;min-height:42px;border:1px solid #f3d27a;border-radius:14px;background:#fff8e6;color:#8a5a00;font:800 13px/1.2 inherit;font-family:inherit;cursor:pointer}</style><style id="kirim-ulasan-riwayat-css">#today-schedule-history-modal .today-history-review-btn{background:#fff8e6!important;border-color:#f0c35a!important;color:#92600a!important}
+<style id="btn-ulasan-css">.slot .btn-ulasan:disabled{background:#eef1f1!important;border-color:#dde3e3!important;color:#7d8f90!important;cursor:not-allowed!important}.slot .btn-ulasan:disabled span{filter:grayscale(1)}.slot>.ulasan-duo{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ulasan-duo>.btn-ulasan{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:52px;padding:8px;border:1px solid #f3d27a;border-radius:14px;background:#fff8e6;color:#8a5a00;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}.ulasan-duo small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600}.slot>.btn-ulasan{grid-column:1/-1;width:100%;min-height:42px;border:1px solid #f3d27a;border-radius:14px;background:#fff8e6;color:#8a5a00;font:800 13px/1.2 inherit;font-family:inherit;cursor:pointer}</style><style id="kirim-ulasan-riwayat-css">#today-schedule-history-modal .today-history-review-btn{background:#fff8e6!important;border-color:#f0c35a!important;color:#92600a!important}
 #kirim-ulasan-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(15,41,42,.42);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);animation:kuFade .22s ease both}
 #kirim-ulasan-overlay .ku-box{width:min(400px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:26px;box-shadow:0 30px 80px rgba(15,41,42,.42),0 0 0 1px rgba(255,255,255,.5);color:#0f292a;animation:kuPop .3s cubic-bezier(.2,.9,.3,1.15) both}
 #kirim-ulasan-overlay .ku-head{position:relative;padding:20px 52px 18px 20px;background:linear-gradient(135deg,#1a8a90,#0f4144);color:#fff;border-radius:26px 26px 0 0;overflow:hidden}
