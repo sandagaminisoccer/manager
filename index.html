@@ -160,6 +160,8 @@ svg{display:block}
 .tx-m{min-width:0}
 .tx-m b{display:block;font-weight:600;overflow-wrap:anywhere}
 .tx-m small{display:block;color:var(--muted);font-size:12.5px}
+.tx-m .tx-jam{display:inline-flex;align-items:center;gap:4px;margin:3px 7px 0 0;padding:2px 8px;border-radius:7px;background:#ffefc7;color:#7a4b00;font-weight:800;font-size:12.5px;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
+.tx-jam svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .tx-a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tx-a.in{color:var(--in)} .tx-a.out{color:var(--out)} .tx-a.zero{color:var(--muted)}
 .empty{text-align:center;color:var(--muted);padding:26px 8px}
@@ -1796,6 +1798,20 @@ const payNon=(it,n)=>parts(it,n).reduce((s,x)=>s+(x.metode&&!["Cash","Free","Bel
 const nonMets=it=>{const a=[];[1,2].forEach(n=>parts(it,n).forEach(p=>{if(p.jumlah>0&&p.metode&&!["Cash","Free","Belum Bayar"].includes(p.metode)&&!a.includes(p.metode))a.push(p.metode)}));return a};
 const methodsOf=it=>{const set=[],soft=[];[1,2].forEach(n=>parts(it,n).forEach(p=>{if(p.metode==="Belum Bayar"||(p.metode==="Free"&&!(p.jumlah>0))){if(!soft.includes(p.metode))soft.push(p.metode)}else if(p.jumlah>0&&!set.includes(p.metode))set.push(p.metode)}));return(set.length?set:soft).join(" + ")||"Cash"};
 
+/* ---------- jam pencatatan transaksi ---------- */
+const PUSH_CH="-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+/* key otomatis Firebase menyimpan waktu dibuat di 8 huruf pertamanya */
+const keyMs=k=>{if(typeof k!=="string"||k.length!==20||k[0]!=="-")return 0;let t=0;for(let i=0;i<8;i++){const c=PUSH_CH.indexOf(k[i]);if(c<0)return 0;t=t*64+c}return t>15e11&&t<Date.now()+864e5?t:0};
+/* urutan: jam yang tertulis di tanggal transaksi, lalu timestamp, lalu key */
+function waktuTx(it,key,tgl){
+  const d=String(tgl||"").slice(0,10),m=/^\d{4}-\d\d-\d\d[T ](\d\d):(\d\d)/.exec(String(tgl||""));
+  if(m&&!/Z|[+-]\d\d:?\d\d$/.test(tgl))return{jam:m[1]+"."+m[2],urut:`${d} ${m[1]}.${m[2]}`};
+  let ms=m?Date.parse(tgl):Number(it.timestamp||it.createdAt||it.ts||0)||keyMs(key);
+  if(!(ms>15e11))return{jam:"",urut:""};
+  const w=new Date(ms),hari=ymd(w),j=String(w.getHours()).padStart(2,"0")+"."+String(w.getMinutes()).padStart(2,"0");
+  return{jam:hari===d?j:`dicatat ${dShort(hari)} ${j}`,urut:`${hari} ${j}`};
+}
+
 /* ---------- agregasi keuangan per tanggal (rentang a s/d b) ---------- */
 const z=()=>({c:0,n:0});
 function aggregate(ra,rb,src=S.d){
@@ -1805,7 +1821,7 @@ function aggregate(ra,rb,src=S.d){
   const addM=(b,met,amt)=>{if(!(amt>0))return;if(met==="Cash")b.c+=amt;else if(met!=="Free"&&met!=="Belum Bayar")b.n+=amt};
 
   const seen0=new Set(); /* anti-dobel: catatan Rp 0 (Free/Belum Bayar) untuk tim+jam+tanggal yang sama hanya dihitung sekali */
-  for(const it of Object.values(src.pemasukan||{})){
+  for(const[key,it]of Object.entries(src.pemasukan||{})){
     if(!it||!inM(it.tgl))continue;
     const x=day(it.tgl),isMin=it.masukKe==="minuman",b=isMin?x.min:x.lap;
     let c=payCash(it,1)+payCash(it,2),n=payNon(it,1)+payNon(it,2);
@@ -1822,47 +1838,50 @@ function aggregate(ra,rb,src=S.d){
     }
     b.c+=c;b.n+=n;
     const title=it.timNamaBersih||it.ket||"Uang masuk";
-    x.inL.push({tag:isMin?"Minuman":"Lapangan",cls:isMin?"t-min":"",title,sub:it.ket&&it.ket!==title?it.ket:"",amt:c+n,met:methodsOf(it),c,n,nm:nmx.join(" + ")});
+    x.inL.push({...waktuTx(it,key,it.tgl),tag:isMin?"Minuman":"Lapangan",cls:isMin?"t-min":"",title,sub:it.ket&&it.ket!==title?it.ket:"",amt:c+n,met:methodsOf(it),c,n,nm:nmx.join(" + ")});
   }
-  for(const bk of Object.values(src.booking||{})){
+  for(const[key,bk]of Object.entries(src.booking||{})){
     if(!bk)continue;const dpv=Number(bk.dp||0);if(!(dpv>0))continue;
     const play=bk.tgl?String(bk.tgl).split("T")[0]:"";
     const d=bk.tglDp||play;if(!inM(d))continue;
     const x=day(d.slice(0,10)),met=bk.metode||"Cash";
     if(met==="Cash")x.dp.c+=dpv;else x.dp.n+=dpv;
     const jam=bk.tgl&&String(bk.tgl).split("T")[1]?String(bk.tgl).split("T")[1].substring(0,5).replace(":","."):"";
-    x.inL.push({tag:"DP booking",play:play.slice(0,10),cls:"",title:bk.nama||"-",sub:play?`Main ${dShort(play)}${jam?" · "+jam:""}`:"",amt:dpv,met,c:met==="Cash"?dpv:0,n:met==="Cash"?0:dpv,nm:met});
+    x.inL.push({...waktuTx(bk,key,d),tag:"DP booking",play:play.slice(0,10),cls:"",title:bk.nama||"-",sub:play?`Main ${dShort(play)}${jam?" · "+jam:""}`:"",amt:dpv,met,c:met==="Cash"?dpv:0,n:met==="Cash"?0:dpv,nm:met});
   }
-  for(const it of Object.values(src.pelunasan||{})){
+  for(const[key,it]of Object.entries(src.pelunasan||{})){
     if(!it||!inM(it.tanggalBayar))continue;
     const jml=Number(it.jumlah||0),met=String(it.metode||"Cash");
     if(!(jml>0)||met==="Free"||met==="Belum Bayar")continue;
     const x=day(it.tanggalBayar);addM(x.mem,met,jml);
-    x.inL.push({tag:"Member",cls:"",title:it.member||"-",sub:it.periode?"Pelunasan "+mLong(it.periode):"Pelunasan member",amt:jml,met,c:met==="Cash"?jml:0,n:met==="Cash"?0:jml,nm:met});
+    x.inL.push({...waktuTx(it,key,it.tanggalBayar),tag:"Member",cls:"",title:it.member||"-",sub:it.periode?"Pelunasan "+mLong(it.periode):"Pelunasan member",amt:jml,met,c:met==="Cash"?jml:0,n:met==="Cash"?0:jml,nm:met});
   }
-  for(const it of Object.values(src.minuman||{})){
+  for(const[key,it]of Object.entries(src.minuman||{})){
     if(!it||!inM(it.tgl))continue;
     const met=it.metode||"Cash",tot=met==="Free"?0:Number(it.total||0);
     const x=day(it.tgl);addM(x.min,met,tot);
-    const p=it.produk||"Minuman",pr=(x.prod[p]||(x.prod[p]={pcs:0,tot:0,c:0,n:0,pc:0,pn:0,nm:[]})),pcs=Number(it.jumlahPcs||0);pr.pcs+=pcs;pr.tot+=tot;
+    const p=it.produk||"Minuman",pr=(x.prod[p]||(x.prod[p]={pcs:0,tot:0,c:0,n:0,pc:0,pn:0,nm:[],jual:[]})),pcs=Number(it.jumlahPcs||0);pr.pcs+=pcs;pr.tot+=tot;
+    const jm=/^(\d{1,2})[.:](\d\d)/.exec(String(it.jam||it.waktu||""));
+    pr.jual.push({...waktuTx(it,key,it.tgl),...(jm?{jam:jm[1].padStart(2,"0")+"."+jm[2],urut:`${String(it.tgl).slice(0,10)} ${jm[1].padStart(2,"0")}.${jm[2]}`}:{}),tag:"Minuman",cls:"t-min",title:p,sub:pcs+" pcs",amt:tot,met,isProd:1,
+      c:met==="Cash"?tot:0,n:met!=="Cash"&&met!=="Free"&&met!=="Belum Bayar"?tot:0,pc:met==="Cash"?pcs:0,pn:met!=="Cash"&&met!=="Free"&&met!=="Belum Bayar"?pcs:0,nm:met});
     if(met==="Cash"){pr.c+=tot;pr.pc+=pcs}else if(met!=="Free"&&met!=="Belum Bayar"){pr.n+=tot;pr.pn+=pcs;if(!pr.nm.includes(met))pr.nm.push(met)}
   }
-  for(const x of Object.values(D))for(const[p,v]of Object.entries(x.prod))x.inL.push({tag:"Minuman",cls:"t-min",title:p,sub:v.pcs+" pcs",amt:v.tot,met:"",isProd:1,c:v.c,n:v.n,pc:v.pc,pn:v.pn,nm:v.nm.join(" + ")});
-  for(const it of Object.values(src.pengeluaran||{})){
+  for(const x of Object.values(D))for(const[p,v]of Object.entries(x.prod))x.inL.push({tag:"Minuman",cls:"t-min",title:p,sub:v.pcs+" pcs",amt:v.tot,met:"",isProd:1,jual:v.jual,c:v.c,n:v.n,pc:v.pc,pn:v.pn,nm:v.nm.join(" + ")});
+  for(const[key,it]of Object.entries(src.pengeluaran||{})){
     if(!it)continue;const d=it.sumberTgl||it.tgl;if(!inM(d))continue;
     const amt=Number(it.jumlah||0),x=day(d);x.adm+=amt;
     const dari=it.sumberUang==="minuman"?"Uang minuman":it.sumberUang==="lapangan"?"Uang lapangan":"Kas";
-    x.outL.push({tag:"Admin",cls:"t-adm",title:it.ket||"Pengeluaran",sub:dari+(it.tgl&&it.tgl!==d?" · dicatat "+dShort(it.tgl):""),amt,met:""});
+    x.outL.push({...waktuTx(it,key,it.tgl||d),tag:"Admin",cls:"t-adm",title:it.ket||"Pengeluaran",sub:dari+(it.tgl&&it.tgl!==d?" · dicatat "+dShort(it.tgl):""),amt,met:""});
   }
-  for(const it of Object.values(src.mPemasukan||{})){
+  for(const[key,it]of Object.entries(src.mPemasukan||{})){
     if(!it||!inM(it.tgl))continue;const amt=Number(it.jumlah||0),x=day(it.tgl);
     addM(x.mgr,it.metode||"Cash",amt);
-    x.inL.push({tag:"Manajer",cls:"t-mgr",title:it.ket||"Pemasukan",sub:it.kategori||"",amt,met:it.metode||"Cash"});
+    x.inL.push({...waktuTx(it,key,it.tgl),tag:"Manajer",cls:"t-mgr",title:it.ket||"Pemasukan",sub:it.kategori||"",amt,met:it.metode||"Cash"});
   }
-  for(const it of Object.values(src.mPengeluaran||{})){
+  for(const[key,it]of Object.entries(src.mPengeluaran||{})){
     if(!it||!inM(it.tgl))continue;const amt=Number(it.jumlah||0),x=day(it.tgl);
     x.mout+=amt;
-    x.outL.push({tag:"Manajer",cls:"t-mgr",title:it.ket||"Pengeluaran",sub:it.kategori||"",amt,met:it.metode||"Cash"});
+    x.outL.push({...waktuTx(it,key,it.tgl),tag:"Manajer",cls:"t-mgr",title:it.ket||"Pengeluaran",sub:it.kategori||"",amt,met:it.metode||"Cash"});
   }
   return D;
 }
@@ -2102,7 +2121,7 @@ function renderLaporan(){
   if(harian){
     const x=D[S.date];
     const inL=x?x.inL:[],outL=x?x.outL:[];
-    h+=`<div class="card c-rin"><h2>Rincian pemasukan<span class="in">${inL.length}</span></h2>${txList(inL,"in","Belum ada pemasukan di tanggal ini.")}</div>`;
+    h+=`<div class="card c-rin"><h2>Rincian pemasukan<span class="in">${satuan(inL).length}</span></h2>${txList(inL,"in","Belum ada pemasukan di tanggal ini.")}</div>`;
     h+=`<div class="card c-rout"><h2>Rincian pengeluaran<span class="out">${outL.length}</span></h2>${txList(outL,"out","Belum ada pengeluaran di tanggal ini.")}</div>`;
   }else{
     const dates=Object.keys(D).sort();
@@ -2119,10 +2138,13 @@ function renderLaporan(){
   if(!S.dnSegs||!S.dnSegs[S.dnLock]||!(S.dnSegs[S.dnLock][1]>0))S.dnLock=-1;
   dnSet(S.dnLock);
 }
+/* minuman ditampilkan per penjualan, bukan digabung per produk */
+const satuan=list=>list.flatMap(l=>l.jual||[l]);
+const urutJam=list=>satuan(list).sort((a,b)=>String(a.urut||"").localeCompare(String(b.urut||"")));
 function txList(list,kind,emptyMsg){
   if(!list.length)return`<div class="empty">${emptyMsg}</div>`;
-  const sorted=[...list].sort((a,b)=>b.amt-a.amt);
-  return`<ul class="tx-list">${sorted.map(l=>`<li class="tx"><span class="tag ${l.cls||""}">${esc(l.tag)}</span><div class="tx-m"><b>${esc(l.title)}</b>${l.sub||l.met?`<small>${esc([l.sub,l.met].filter(Boolean).join(" · "))}</small>`:""}</div><div class="tx-a ${l.amt>0?kind:"zero"}">${l.amt>0?(kind==="in"?"+":"−"):""}${rp(l.amt)}</div></li>`).join("")}</ul>`;
+  const sorted=satuan(list).sort((a,b)=>String(b.urut||"").localeCompare(String(a.urut||""))||b.amt-a.amt);
+  return`<ul class="tx-list">${sorted.map(l=>`<li class="tx"><span class="tag ${l.cls||""}">${esc(l.tag)}</span><div class="tx-m"><b>${esc(l.title)}</b>${l.jam||l.sub||l.met?`<small>${l.jam?`<span class="tx-jam"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(l.jam)}</span>`:""}${esc([l.sub,l.met].filter(Boolean).join(" · "))}</small>`:""}</div><div class="tx-a ${l.amt>0?kind:"zero"}">${l.amt>0?(kind==="in"?"+":"−"):""}${rp(l.amt)}</div></li>`).join("")}</ul>`;
 }
 function heroHtml(P,label,loading){
   const neg=P.saldo<0;
@@ -3000,23 +3022,23 @@ async function exportExcel(){
     const dates=(harian?[S.date]:Object.keys(D)).filter(d=>D[d]).sort();
     const hN=st({fill:NAVY,c:"FFFFFF",b:1,bd:1,h:"center"}),hNl=st({fill:NAVY,c:"FFFFFF",b:1,bd:1,indent:1}),
       hIn=st({fill:GRN,c:"FFFFFF",b:1,bd:1,h:"center"}),hOut=st({fill:RED,c:"FFFFFF",b:1,bd:1,h:"center"});
-    const det=[...banner(7,"RINCIAN TRANSAKSI"),[{v:"Tanggal",s:hN},{v:"Jenis",s:hN},{v:"Sumber",s:hN},{v:"Keterangan",s:hNl},{v:"Metode",s:hN},{v:"Masuk (Rp)",s:hIn},{v:"Keluar (Rp)",s:hOut}]];
+    const det=[...banner(8,"RINCIAN TRANSAKSI"),[{v:"Tanggal",s:hN},{v:"Jam",s:hN},{v:"Jenis",s:hN},{v:"Sumber",s:hN},{v:"Keterangan",s:hNl},{v:"Metode",s:hN},{v:"Masuk (Rp)",s:hIn},{v:"Keluar (Rp)",s:hOut}]];
     const rowSt=(bg,col)=>({d:st({fill:bg,bd:1,fmt:"dd/mm/yyyy",h:"center"}),t:st({fill:bg,bd:1,c:col,b:1,indent:1}),x:st({fill:bg,bd:1,h:"center"}),k:st({fill:bg,bd:1,indent:1}),n:st({fill:bg,bd:1,c:col,b:1,fmt:"#,##0"}),e:st({fill:bg,bd:1})});
     const RI=rowSt(GRN_SF,GRN),RO=rowSt(RED_SF,RED);
     let nIn=0,nOut=0;
     for(const d of dates){
       const x=D[d];
-      for(const l of x.inL){nIn++;det.push([{v:serial(d),s:RI.d},{v:"▲ Pemasukan",s:RI.t},{v:l.tag,s:RI.x},{v:l.title+(l.sub?" · "+l.sub:""),s:RI.k},{v:l.met||(l.isProd?[l.c>0?"Cash":"",l.n>0?(l.nm||"Transfer"):""].filter(Boolean).join(" + "):""),s:RI.x},{v:l.amt,s:RI.n},{v:"",s:RI.e}])}
-      for(const l of x.outL){nOut++;det.push([{v:serial(d),s:RO.d},{v:"▼ Pengeluaran",s:RO.t},{v:l.tag,s:RO.x},{v:l.title+(l.sub?" · "+l.sub:""),s:RO.k},{v:l.met||"",s:RO.x},{v:"",s:RO.e},{v:l.amt,s:RO.n}])}
+      for(const l of urutJam(x.inL)){nIn++;det.push([{v:serial(d),s:RI.d},{v:l.jam||"-",s:RI.x},{v:"▲ Pemasukan",s:RI.t},{v:l.tag,s:RI.x},{v:l.title+(l.sub?" · "+l.sub:""),s:RI.k},{v:l.met||(l.isProd?[l.c>0?"Cash":"",l.n>0?(l.nm||"Transfer"):""].filter(Boolean).join(" + "):""),s:RI.x},{v:l.amt,s:RI.n},{v:"",s:RI.e}])}
+      for(const l of urutJam(x.outL)){nOut++;det.push([{v:serial(d),s:RO.d},{v:l.jam||"-",s:RO.x},{v:"▼ Pengeluaran",s:RO.t},{v:l.tag,s:RO.x},{v:l.title+(l.sub?" · "+l.sub:""),s:RO.k},{v:l.met||"",s:RO.x},{v:"",s:RO.e},{v:l.amt,s:RO.n}])}
     }
     const lastData=det.length;
     const tN=st({fill:LINE_BG,b:1,bd:"total",indent:1}),tNb=st({fill:LINE_BG,bd:"total"});
     {const fx=lastData>=5,rg=c=>`${c}5:${c}${lastData}`;
-    det.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},
-      fx?{f:`SUBTOTAL(102,${rg("F")})&" pemasukan · "&SUBTOTAL(102,${rg("G")})&" pengeluaran"`,v:`${nIn} pemasukan · ${nOut} pengeluaran`,s:tN}:{v:`${nIn} pemasukan · ${nOut} pengeluaran`,s:tN},
+    det.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},
+      fx?{f:`SUBTOTAL(102,${rg("G")})&" pemasukan · "&SUBTOTAL(102,${rg("H")})&" pengeluaran"`,v:`${nIn} pemasukan · ${nOut} pengeluaran`,s:tN}:{v:`${nIn} pemasukan · ${nOut} pengeluaran`,s:tN},
       {v:"",s:tNb},
-      fx?{f:`SUBTOTAL(109,${rg("F")})`,v:P.masuk,s:tGn}:{v:P.masuk,s:tGn},
-      fx?{f:`SUBTOTAL(109,${rg("G")})`,v:P.keluar,s:tRn}:{v:P.keluar,s:tRn}]);}
+      fx?{f:`SUBTOTAL(109,${rg("G")})`,v:P.masuk,s:tGn}:{v:P.masuk,s:tGn},
+      fx?{f:`SUBTOTAL(109,${rg("H")})`,v:P.keluar,s:tRn}:{v:P.keluar,s:tRn}]);}
     const detHt={...BAN_HT,3:26,[det.length-1]:24};
 
     /* 3. Per hari */
@@ -3054,41 +3076,41 @@ async function exportExcel(){
     /* 5-6. Rincian Lapangan & Rincian Minuman, masing-masing dipisah Cash dan Transfer */
     const sSec=c=>st({fill:c,c:"FFFFFF",b:1,sz:12,indent:1}),sSecB=c=>st({fill:c}),sPcs=st({bd:1,fmt:"#,##0",h:"center"}),sNone=st({i:1,c:MUT,indent:1});
     function splitSheet(tags,isMin){
-      const NC=5,rows=[...banner(NC,isMin?"RINCIAN PENJUALAN MINUMAN":"RINCIAN PEMASUKAN LAPANGAN")],ht={...BAN_HT};
-      const hdr=isMin?[{v:"Tanggal",s:hN},{v:"Keterangan",s:hNl},{v:"Pcs",s:hN},{v:"Metode",s:hN},{v:"Jumlah (Rp)",s:hIn}]:[{v:"Tanggal",s:hN},{v:"Sumber",s:hN},{v:"Keterangan",s:hNl},{v:"Metode",s:hN},{v:"Jumlah (Rp)",s:hIn}];
+      const NC=6,rows=[...banner(NC,isMin?"RINCIAN PENJUALAN MINUMAN":"RINCIAN PEMASUKAN LAPANGAN")],ht={...BAN_HT};
+      const hdr=isMin?[{v:"Tanggal",s:hN},{v:"Jam",s:hN},{v:"Keterangan",s:hNl},{v:"Pcs",s:hN},{v:"Metode",s:hN},{v:"Jumlah (Rp)",s:hIn}]:[{v:"Tanggal",s:hN},{v:"Jam",s:hN},{v:"Sumber",s:hN},{v:"Keterangan",s:hNl},{v:"Metode",s:hN},{v:"Jumlah (Rp)",s:hIn}];
       const tot={c:0,n:0},cnt={c:0,n:0},pcsT={c:0,n:0},subRow={};
       for(const[label,col,k]of[["TUNAI / CASH",NAVY,"c"],["TRANSFER / QRIS","1D5099","n"]]){
         rows.push([{v:label,s:sSec(col)},...Array.from({length:NC-1},()=>({v:"",s:sSecB(col)}))]);ht[rows.length-1]=24;
         rows.push(hdr);ht[rows.length-1]=22;
         const first=rows.length;
         for(const d of dates){
-          for(const l of D[d].inL){
+          for(const l of urutJam(D[d].inL)){
             if(!tags.includes(l.tag))continue;
             const amt=Number(l[k]||0);if(!(amt>0))continue;
             const met=k==="c"?"Cash":(l.nm||"Transfer"),pc=l.isProd?Number(k==="c"?l.pc:l.pn)||0:0;
             tot[k]+=amt;cnt[k]++;pcsT[k]+=pc;
-            if(isMin)rows.push([{v:serial(d),s:pd},{v:l.isProd?l.title:l.title+(l.sub?" · "+l.sub:""),s:tL},{v:l.isProd?pc:"",s:sPcs},{v:met,s:tC},{v:amt,s:tM}]);
-            else rows.push([{v:serial(d),s:pd},{v:l.tag,s:tC},{v:l.title+(l.sub?" · "+l.sub:""),s:tL},{v:met,s:tC},{v:amt,s:tM}]);
+            if(isMin)rows.push([{v:serial(d),s:pd},{v:l.jam||"-",s:tC},{v:l.isProd?l.title:l.title+(l.sub?" · "+l.sub:""),s:tL},{v:l.isProd?pc:"",s:sPcs},{v:met,s:tC},{v:amt,s:tM}]);
+            else rows.push([{v:serial(d),s:pd},{v:l.jam||"-",s:tC},{v:l.tag,s:tC},{v:l.title+(l.sub?" · "+l.sub:""),s:tL},{v:met,s:tC},{v:amt,s:tM}]);
           }
         }
         const dataEnd=rows.length,has=dataEnd>first,rg=c=>`${c}${first+1}:${c}${dataEnd}`;
         if(!has){rows.push([{v:"Tidak ada transaksi",s:sNone},...Array.from({length:NC-1},()=>({v:"",s:sNone}))])}
-        const fAmt={...(has?{f:`SUM(${rg("E")})`}:{}),v:tot[k],s:tGn};
-        const fCnt={...(has?{f:`COUNT(${rg("E")})&" transaksi"`}:{}),v:`${cnt[k]} transaksi`,s:tN};
-        const fPcs={...(has?{f:`SUM(${rg("C")})`}:{}),v:pcsT[k],s:st({fill:LINE_BG,b:1,bd:"total",fmt:"#,##0",h:"center"})};
+        const fAmt={...(has?{f:`SUM(${rg("F")})`}:{}),v:tot[k],s:tGn};
+        const fCnt={...(has?{f:`COUNT(${rg("F")})&" transaksi"`}:{}),v:`${cnt[k]} transaksi`,s:tN};
+        const fPcs={...(has?{f:`SUM(${rg("D")})`}:{}),v:pcsT[k],s:st({fill:LINE_BG,b:1,bd:"total",fmt:"#,##0",h:"center"})};
         subRow[k]=rows.length+1;
         const sub=isMin
-          ?[{v:"SUBTOTAL "+(k==="c"?"CASH":"TRANSFER"),s:tN},fCnt,fPcs,{v:"",s:tNb},fAmt]
-          :[{v:"SUBTOTAL "+(k==="c"?"CASH":"TRANSFER"),s:tN},{v:"",s:tNb},fCnt,{v:"",s:tNb},fAmt];
+          ?[{v:"SUBTOTAL "+(k==="c"?"CASH":"TRANSFER"),s:tN},{v:"",s:tNb},fCnt,fPcs,{v:"",s:tNb},fAmt]
+          :[{v:"SUBTOTAL "+(k==="c"?"CASH":"TRANSFER"),s:tN},{v:"",s:tNb},{v:"",s:tNb},fCnt,{v:"",s:tNb},fAmt];
         rows.push(sub);ht[rows.length-1]=24;
         rows.push([]);
       }
       const gl=isMin?"TOTAL MINUMAN":"TOTAL LAPANGAN";
       rows.push(isMin
-        ?[{v:gl,s:tG},{v:"",s:tGb},{f:`C${subRow.c}+C${subRow.n}`,v:pcsT.c+pcsT.n,s:st({fill:GRN_BG,c:GRN,b:1,bd:"total",fmt:"#,##0",h:"center"})},{v:"",s:tGb},{f:`E${subRow.c}+E${subRow.n}`,v:tot.c+tot.n,s:tGn}]
-        :[{v:gl,s:tG},{v:"",s:tGb},{v:"",s:tGb},{v:"",s:tGb},{f:`E${subRow.c}+E${subRow.n}`,v:tot.c+tot.n,s:tGn}]);
+        ?[{v:gl,s:tG},{v:"",s:tGb},{v:"",s:tGb},{f:`D${subRow.c}+D${subRow.n}`,v:pcsT.c+pcsT.n,s:st({fill:GRN_BG,c:GRN,b:1,bd:"total",fmt:"#,##0",h:"center"})},{v:"",s:tGb},{f:`F${subRow.c}+F${subRow.n}`,v:tot.c+tot.n,s:tGn}]
+        :[{v:gl,s:tG},{v:"",s:tGb},{v:"",s:tGb},{v:"",s:tGb},{v:"",s:tGb},{f:`F${subRow.c}+F${subRow.n}`,v:tot.c+tot.n,s:tGn}]);
       ht[rows.length-1]=26;
-      return sheetXml(rows,{widths:isMin?[13,52,10,20,18]:[13,17,52,20,18],ht,freeze:3,land:true,drawing:!!logo});
+      return sheetXml(rows,{widths:isMin?[13,11,52,10,20,18]:[13,11,17,52,20,18],ht,freeze:3,land:true,drawing:!!logo});
     }
 
     /* 7. Pajak: hitungan PBJT Jasa Kesenian dan Hiburan (Kab. Hulu Sungai Selatan), semua pakai rumus Excel. Objek pajak = sewa lapangan (lapangan, DP, pelunasan member) */
@@ -3358,7 +3380,7 @@ async function exportExcel(){
       ["Ringkasan",sheetXml(sumRows,{keep:[3,4],widths:[34,18,12,66,66],ht:sumHt,freeze:3,land:true,drawing:true})],
       ["Buku Kas",bukuSheet(false)],
       ["Buku Bank",bukuSheet(true)],
-      ["Rincian",sheetXml(det,{widths:[13,17,13,52,18,16,16],tight:[3],ht:detHt,freeze:4,filter:`A4:G${lastData}`,land:true,drawing:!!logo})],
+      ["Rincian",sheetXml(det,{widths:[13,11,17,13,52,18,16,16],tight:[4],ht:detHt,freeze:4,filter:`A4:H${lastData}`,land:true,drawing:!!logo})],
       ["Lapangan",splitSheet(["Lapangan","DP booking","Member"],false)],
       ["Minuman",splitSheet(["Minuman"],true)],
       ["Per Hari",sheetXml(per,{widths:[16,14,18,18,18],ht:perHt,freeze:4,drawing:!!logo})],
