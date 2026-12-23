@@ -160,7 +160,8 @@ svg{display:block}
 .tx-m{min-width:0}
 .tx-m b{display:block;font-weight:600;overflow-wrap:anywhere}
 .tx-m small{display:block;color:var(--muted);font-size:12.5px}
-.tx-m .tx-jam{display:inline-flex;align-items:center;gap:4px;margin:3px 7px 0 0;padding:2px 8px;border-radius:7px;background:#ffefc7;color:#7a4b00;font-weight:800;font-size:12.5px;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
+.tx-a{text-align:right}
+.tx-a .tx-jam{display:flex;width:max-content;align-items:center;gap:4px;margin:4px 0 0 auto;padding:2px 8px;border-radius:7px;background:#e8f1f0;color:#2f5a5e;font-weight:800;font-size:12.5px;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tx-jam svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .tx-a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tx-a.in{color:var(--in)} .tx-a.out{color:var(--out)} .tx-a.zero{color:var(--muted)}
@@ -2144,7 +2145,7 @@ const urutJam=list=>satuan(list).sort((a,b)=>String(a.urut||"").localeCompare(St
 function txList(list,kind,emptyMsg){
   if(!list.length)return`<div class="empty">${emptyMsg}</div>`;
   const sorted=satuan(list).sort((a,b)=>String(b.urut||"").localeCompare(String(a.urut||""))||b.amt-a.amt);
-  return`<ul class="tx-list">${sorted.map(l=>`<li class="tx"><span class="tag ${l.cls||""}">${esc(l.tag)}</span><div class="tx-m"><b>${esc(l.title)}</b>${l.jam||l.sub||l.met?`<small>${l.jam?`<span class="tx-jam"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(l.jam)}</span>`:""}${esc([l.sub,l.met].filter(Boolean).join(" · "))}</small>`:""}</div><div class="tx-a ${l.amt>0?kind:"zero"}">${l.amt>0?(kind==="in"?"+":"−"):""}${rp(l.amt)}</div></li>`).join("")}</ul>`;
+  return`<ul class="tx-list">${sorted.map(l=>`<li class="tx"><span class="tag ${l.cls||""}">${esc(l.tag)}</span><div class="tx-m"><b>${esc(l.title)}</b>${l.sub||l.met?`<small>${esc([l.sub,l.met].filter(Boolean).join(" · "))}</small>`:""}</div><div class="tx-a ${l.amt>0?kind:"zero"}">${l.amt>0?(kind==="in"?"+":"−"):""}${rp(l.amt)}${l.jam?`<span class="tx-jam"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(l.jam)}</span>`:""}</div></li>`).join("")}</ul>`;
 }
 function heroHtml(P,label,loading){
   const neg=P.saldo<0;
