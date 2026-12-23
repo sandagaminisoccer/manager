@@ -3148,7 +3148,7 @@ async function exportExcel(){
       }
     }
     const lastTim=tim.length;
-    tim.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:`${nTim} tim main · ${nDpY} pakai DP · ${nSpr} sparing · ${timAll.length-timL.length} libur`,s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},lastTim>=5?{f:`SUBTOTAL(109,H5:H${lastTim})`,v:sumDp,s:tGn}:{v:sumDp,s:tGn},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb}]);
+    tim.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:`${nTim} tim main · ${nDpY} pakai DP · ${nSpr} sparing · ${timAll.length-timL.length} libur · ${timL.filter(r=>r.batal).length} batal`,s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},lastTim>=5?{f:`SUBTOTAL(109,H5:H${lastTim})`,v:sumDp,s:tGn}:{v:sumDp,s:tGn},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb}]);
     const timHt={...BAN_HT,3:26,[tim.length-1]:24};
     /* baris diperbesar kalau alasan batal panjang */
     timAll.forEach((r,i)=>{if(r.batal&&r.alasan.length>32)timHt[i+4]=Math.ceil(r.alasan.length/30)*16+4});
