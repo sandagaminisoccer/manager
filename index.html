@@ -1614,7 +1614,7 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
       <button data-act="timfilter" data-v="semua" aria-pressed="true">Semua</button>
       <button data-act="timfilter" data-v="lunas" aria-pressed="false">Lunas</button>
       <button data-act="timfilter" data-v="belum" aria-pressed="false" title="Belum lunas / belum bayar">Belum</button>
-      <button data-act="timfilter" data-v="cancel" aria-pressed="false">Cancel</button>
+      <button data-act="timfilter" data-v="cancel" aria-pressed="false">Cancel / Libur</button>
     </div>
     <div id="timBody"></div>
   </section>
@@ -1722,7 +1722,7 @@ const isMonth=s=>/^\d{4}-\d{2}$/.test(s);
 /* ---------- state & langganan data ---------- */
 const T0=todayStr();
 const S={tab:"laporan",mode:"harian",date:T0,month:T0.slice(0,7),from:T0.slice(0,7)+"-01",to:T0,timDate:T0,timMode:"hari",timMonth:T0.slice(0,7),timFilter:"semua",catMonth:T0.slice(0,7),catFilter:"semua",
-  d:{pemasukan:null,minuman:null,booking:null,pengeluaran:null,pelunasan:null,mPemasukan:null,mPengeluaran:null,member:null,batal:null,timBooking:null,timPemasukan:null},
+  d:{pemasukan:null,minuman:null,booking:null,pengeluaran:null,pelunasan:null,mPemasukan:null,mPengeluaran:null,member:null,batal:null,lunas:null,manual:null,timBooking:null,timPemasukan:null},
   err:{},repKey:null,timSub:null,late:false,online:true,
   ch:{masuk:true,keluar:true,saldo:false},chI:null,dnLock:-1,dnSegs:null,trend:null,last:null};
 const subs={};
@@ -1738,6 +1738,8 @@ function startGlobal(){
   watch("mPengeluaran",ref(db,"manajer/pengeluaran"));
   watch("member",ref(db,"member"));
   watch("batal",ref(db,"bookingBatal"));
+  watch("lunas",ref(db,"lunasDarurat"));
+  watch("manual",ref(db,"riwayatStatusManual"));
   watch("ulasan",ref(db,"ulasan"));
   watch("sparring",ref(db,"sparring"));
   startToday();
@@ -1804,13 +1806,15 @@ const PUSH_CH="-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
 /* key otomatis Firebase menyimpan waktu dibuat di 8 huruf pertamanya */
 const keyMs=k=>{if(typeof k!=="string"||k.length!==20||k[0]!=="-")return 0;let t=0;for(let i=0;i<8;i++){const c=PUSH_CH.indexOf(k[i]);if(c<0)return 0;t=t*64+c}return t>15e11&&t<Date.now()+864e5?t:0};
 /* urutan: jam yang tertulis di tanggal transaksi, lalu timestamp, lalu key */
-function waktuTx(it,key,tgl){
+function waktuTx(it,key,tgl,baris){
   const d=String(tgl||"").slice(0,10),m=/^\d{4}-\d\d-\d\d[T ](\d\d):(\d\d)/.exec(String(tgl||""));
   if(m&&!/Z|[+-]\d\d:?\d\d$/.test(tgl))return{jam:m[1]+"."+m[2],urut:`${d} ${m[1]}.${m[2]}`};
-  let ms=m?Date.parse(tgl):Number(it.timestamp||it.createdAt||it.ts||0)||keyMs(key);
+  /* kalau timestamp berubah (mis. diedit), pakai calon waktu yang jatuh di tanggal transaksi */
+  const calon=[Number(it.timestamp||it.createdAt||it.ts||0),keyMs(key)].filter(x=>x>15e11);
+  let ms=m?Date.parse(tgl):calon.find(x=>ymd(new Date(x))===(baris||d))||calon[0];
   if(!(ms>15e11))return{jam:"",urut:""};
   const w=new Date(ms),hari=ymd(w),j=String(w.getHours()).padStart(2,"0")+"."+String(w.getMinutes()).padStart(2,"0");
-  return{jam:hari===d?j:`dicatat ${dShort(hari)} ${j}`,urut:`${hari} ${j}`};
+  return{jam:hari===(baris||d)?j:`dicatat ${dShort(hari)} ${j}`,urut:`${hari} ${j}`};
 }
 
 /* ---------- agregasi keuangan per tanggal (rentang a s/d b) ---------- */
@@ -1829,7 +1833,7 @@ function aggregate(ra,rb,src=S.d){
     const kk=Number(it.totalKaosKaki||0),nmx=nonMets(it);
     if(!isMin&&kk>0){const m1=it.metode1||it.metode||"Cash";if(m1==="Cash")c+=kk;else if(m1!=="Free"&&m1!=="Belum Bayar"){n+=kk;if(!nmx.includes(m1))nmx.push(m1)}}
     if(!isMin&&!(c+n>0)){
-      const k0=String(it.ket||""),mj0=/\((\d{1,2})[:.]?\d{0,2}\s*-/.exec(k0);
+      const k0=String(it.ket||""),mj0=/\((\d{1,2})(?:[:.]\d{2}(?=\s*[-)])|(?=\s*-))/.exec(k0);
       if(mj0){
         const n0=nm(String(it.timNamaBersih||k0.replace(/\s*\(.*$/,"").replace(/^Pelunasan\s+/i,"")).replace(/\s*\(Booking\)\s*$/i,""));
         const key0=String(it.tgl).slice(0,10)+"|"+n0+"|"+parseInt(mj0[1],10);
@@ -1872,7 +1876,8 @@ function aggregate(ra,rb,src=S.d){
     if(!it)continue;const d=it.sumberTgl||it.tgl;if(!inM(d))continue;
     const amt=Number(it.jumlah||0),x=day(d);x.adm+=amt;
     const dari=it.sumberUang==="minuman"?"Uang minuman":it.sumberUang==="lapangan"?"Uang lapangan":"Kas";
-    x.outL.push({...waktuTx(it,key,it.tgl||d),tag:"Admin",cls:"t-adm",title:it.ket||"Pengeluaran",sub:dari+(it.tgl&&it.tgl!==d?" · dicatat "+dShort(it.tgl):""),amt,met:""});
+    const w=waktuTx(it,key,it.tgl||d,d);
+    x.outL.push({...w,tag:"Admin",cls:"t-adm",title:it.ket||"Pengeluaran",sub:dari+(!w.jam.startsWith("dicatat")&&it.tgl&&it.tgl!==d?" · dicatat "+dShort(it.tgl):""),amt,met:""});
   }
   for(const[key,it]of Object.entries(src.mPemasukan||{})){
     if(!it||!inM(it.tgl))continue;const amt=Number(it.jumlah||0),x=day(it.tgl);
@@ -2200,6 +2205,17 @@ function hargaLap(tgl,jam,status,nama){
 }
 
 /* pembatalan: kunci tanggal|nama|jam -> alasan ("" untuk data lama tanpa alasan) */
+/* status yang diubah admin lewat "Edit Status" di Riwayat Jadwal; kunci: tanggal__nama__jam */
+function statusManual(src){
+  const m=new Map();
+  for(const[k,v]of Object.entries(src||{})){
+    const[d,n,j]=k.split("__"),st=String(v&&v.status||"").toUpperCase();
+    if(!j||(st!=="LUNAS"&&st!=="TIDAK LUNAS"))continue;
+    let nama=n;try{nama=decodeURIComponent(n)}catch(_){}
+    m.set(d+"|"+nm(nama)+"|"+j,st);
+  }
+  return m;
+}
 function batalMap(src){
   const m=new Map();
   for(const x of Object.values(src||{}))if(x&&x.aktif!==false)m.set(x.tanggal+"|"+nm(x.nama)+"|"+String(x.jam||"").substring(0,5),String(x.alasan||"").trim());
@@ -2227,8 +2243,16 @@ function buildTim(date,src=S.d){
   }
   for(const m of Object.values(src.member||{})){
     if(!m)continue;const nama=String(m.nama||"").trim();
-    if(!nama||nama.toUpperCase()==="OFF"||m.hari!==hari||!activeOn(m,date)||liburOn(m,date))continue;
+    if(!nama||nama.toUpperCase()==="OFF"||m.hari!==hari||!activeOn(m,date))continue;
     const jam=String(m.jam||"").substring(0,5);
+    if(liburOn(m,date)){
+      /* libur: tetap tampil seperti cancel (batal), jadi tidak ikut hitungan jam & tagihan */
+      if(rows.some(r=>r.jam===jam&&nm(r.nama)===nm(nama)))continue;
+      const pd=Object.values(src.timBooking||{}).concat(Object.values(S.d.booking||{})).find(b=>b&&b.oneDayOverride===true&&b.originalTanggal===date&&String(b.originalJam||"").substring(0,5)===jam&&nm(b.nama)===nm(nama));
+      const[tg,tj]=String(pd&&pd.tgl||"").split("T");
+      rows.push({jam,nama,tipe:"member",opp:false,spar:"",status:"Member",dp:0,tglDp:"",tot:0,disk:0,extra:extraTeams(m.timTambahan,nama),batal:true,libur:pd?"Dipindah":"Libur",alasan:pd?`Dipindah ke ${dShort(tg)} ${jamFmt(tj)}`:"Tim minta libur"});
+      continue;
+    }
     const ex=rows.find(r=>r.jam===jam&&nm(r.nama)===nm(nama));
     if(ex){ex.status="Member";ex.extra=extraTeams(m.timTambahan,nama);continue}
     rows.push({jam,nama,tipe:"member",opp:false,spar:"",status:"Member",dp:0,tglDp:"",tot:0,disk:0,extra:extraTeams(m.timTambahan,nama),batal:batal.has(date+"|"+nm(nama)+"|"+jam),alasan:batal.get(date+"|"+nm(nama)+"|"+jam)||""});
@@ -2244,17 +2268,17 @@ function buildTim(date,src=S.d){
   }
   /* lawan sparing dari catatan admin (node "sparring": timA vs timB) */
   for(const r of [...out]){
-    if(r.nama2||!out.includes(r))continue;
+    if(r.libur||r.nama2||!out.includes(r))continue;
     const lawan=lawanSparing(date,r.jam,r.nama,src.sparring||S.d.sparring);
     if(!lawan)continue;
     r.nama2=lawan;r.dariCatatan=true;
-    const o=out.find(o=>o!==r&&o.jam===r.jam&&nm(o.nama)===nm(lawan));
+    const o=out.find(o=>o!==r&&!o.libur&&o.jam===r.jam&&nm(o.nama)===nm(lawan));
     if(o){r.dp+=o.dp;r.tot+=o.tot;r.disk+=o.disk;out.splice(out.indexOf(o),1)}
   }
   /* jam berurutan untuk tim yang sama → satu kartu */
   const merged=[];
   for(const r of out){
-    const p=merged.find(m=>m.idx>=0&&r.idx>=0&&m.idx+m.n===r.idx&&nm(m.nama)===nm(r.nama)&&m.tipe===r.tipe&&m.batal===r.batal&&nm(m.nama2)===nm(r.nama2));
+    const p=merged.find(m=>m.idx>=0&&r.idx>=0&&m.idx+m.n===r.idx&&nm(m.nama)===nm(r.nama)&&m.tipe===r.tipe&&m.batal===r.batal&&m.libur===r.libur&&nm(m.nama2)===nm(r.nama2));
     if(p){p.n++;p.dp+=r.dp;p.tot+=r.tot;if(!p.alasan)p.alasan=r.alasan;continue}
     merged.push(r);
   }
@@ -2272,7 +2296,7 @@ function timDay(date,today,src=S.d){
   /* pembayaran dari catatan pemasukan: sama seperti admin (cocok nama + jam) */
   for(const it of Object.values(src.timPemasukan||{})){
     if(!it||it.tgl!==date||it.masukKe==="minuman")continue;
-    const ket=String(it.ket||""),mj=/\((\d{1,2})[:.]?\d{0,2}\s*-/.exec(ket),jamP=mj?hv(parseInt(mj[1],10)):null;
+    const ket=String(it.ket||""),mj=/\((\d{1,2})(?:[:.]\d{2}(?=\s*[-)])|(?=\s*-))/.exec(ket),jamP=mj?hv(parseInt(mj[1],10)):null;
     const cands=[[cleanNm(it.timNamaBersih||ket.replace(/\s*\(.*$/,"").replace(/^Pelunasan\s+/i,"")),Number(it.jumlah1!=null?it.jumlah1:it.jumlah||0),isFreeP(it,1)]];
     if(it.timNama2)cands.push([cleanNm(it.timNama2),Number(it.jumlah2||0),isFreeP(it,2)]);
     /* samakan dengan Laporan: jumlah tim ke-2 yang tidak punya kartu sendiri (nama kosong / tidak ada di jadwal) tetap dihitung ke tim ke-1 */
@@ -2285,7 +2309,13 @@ function timDay(date,today,src=S.d){
       let target=tr[0];
       if(jamP!=null)tr.forEach(r=>{const s0=hv(parseInt(r.jam,10));if(jamP>=s0&&jamP<s0+r.n)target=r});
       if(fr)freeSet.add(target);
-      if(amt>0)paidBy.set(target,paidBy.get(target)+amt);
+      if(amt>0){
+        /* pelunasan untuk beberapa jam dibagi ke semua kartu dalam rentang itu */
+        const rg=rentangJam(ket),kena=rg?tr.filter(r=>{const s0=hv(parseInt(r.jam,10));return s0<rg[1]&&s0+r.n>rg[0]}):[];
+        let sisa=amt;
+        if(kena.length>1)for(const r of kena){const b=Math.min(sisa,Math.max(0,r.tot-r.disk-r.dp-paidBy.get(r)));paidBy.set(r,paidBy.get(r)+b);sisa-=b}
+        if(sisa>0)paidBy.set(target,paidBy.get(target)+sisa);
+      }
     }
   }
   /* pelunasan member bulanan (alokasi per tanggal & jam) */
@@ -2298,20 +2328,29 @@ function timDay(date,today,src=S.d){
       if(hit)paidBy.set(hit,paidBy.get(hit)+Number(a.amount));
     }
   }
+  /* "Lunas Darurat" dari admin: lunas walau tidak ada catatan pembayaran */
+  const darurat=batalMap(src.lunas||S.d.lunas);
+  const isDarurat=r=>Array.from({length:r.n},(_,i)=>SLOTS[r.idx+i]||r.jam).every(j=>[r.nama,r.nama2].filter(Boolean).some(t=>darurat.has(date+"|"+nm(t)+"|"+j)));
+  const manual=statusManual(src.manual||S.d.manual);
+  const cekManual=(r,st)=>Array.from({length:r.n},(_,i)=>SLOTS[r.idx+i]||r.jam).some(j=>[r.nama,r.nama2].filter(Boolean).some(t=>manual.get(date+"|"+nm(t)+"|"+j)===st));
   const calc=r=>{
     if(r.batal)return null;
     if(freeSet.has(r)||(r.khusus===0&&(!r.nama2||r.dariCatatan)))return{total:0,dp:0,lunasHari:0,bayar:0,sisa:0,lewat:date<today,gratis:true};
     const total=Math.max(0,r.tot-r.disk),dp=r.dp,lunasHari=paidBy.get(r)||0,bayar=dp+lunasHari;
     let sisa=Math.max(0,total-bayar);
     const lewat=date<today;               /* tanggal main sudah lewat = otomatis lunas (aturan admin) */
-    if(lewat)sisa=0;
+    if(lewat||isDarurat(r))sisa=0;
+    if(!isDarurat(r)){
+      if(cekManual(r,"TIDAK LUNAS"))sisa=Math.max(0,total-bayar);
+      else if(cekManual(r,"LUNAS"))sisa=0;
+    }
     return{total,dp,lunasHari,bayar,sisa,lewat};
   };
   return{list,calc};
 }
 /* status jadwal untuk tampilan sebulan: Lunas / Cancel (+ Belum lunas untuk yang belum dibayar penuh) */
 function timStatus(r,c,date,today){
-  if(r.batal)return{k:"cancel",label:"Cancel",cls:"cx"};
+  if(r.batal)return{k:"cancel",label:r.libur||"Cancel",cls:"cx"};
   if(c.gratis)return{k:"lunas",label:r.khusus===0?"Gratis":"Free",cls:"ok"};
   if(c.total>0&&c.sisa===0)return{k:"lunas",label:"Lunas",cls:"ok"};
   if(c.bayar>0)return{k:"belum",label:"Belum lunas",cls:"warn"};
@@ -2374,7 +2413,7 @@ function renderTim(){
   const date=S.timDate,today=todayStr(),{list,calc}=timDay(date,today);
   const now=new Date(),nowMin=(now.getHours()<7?now.getHours()+24:now.getHours())*60+now.getMinutes();
   const aktif=list.filter(r=>!r.batal),jam=aktif.reduce((s,r)=>s+r.n,0);
-  let h=`<p class="sum-line"><b>${aktif.length} jadwal main</b> · ${jam} jam terisi${list.length-aktif.length?` · ${list.length-aktif.length} dibatalkan`:""}</p>`;
+  let h=`<p class="sum-line"><b>${aktif.length} jadwal main</b> · ${jam} jam terisi${list.filter(r=>r.batal&&!r.libur).length?` · ${list.filter(r=>r.batal&&!r.libur).length} dibatalkan`:""}${list.filter(r=>r.libur).length?` · ${list.filter(r=>r.libur).length} libur`:""}</p>`;
   {let T=0,B=0,S2=0,any=false;for(const r of aktif){const c=calc(r);if(!c||!c.total)continue;any=true;T+=c.total;B+=c.total-c.sisa;S2+=c.sisa}
    if(any)h+=`<div class="tsum"><div><small>Total harga</small><b>${rp(T)}</b></div><div><small>Sudah dibayar</small><b style="color:var(--in)">${rp(B)}</b></div><div><small>Sisa tagihan</small><b style="color:#7a5200">${rp(S2)}</b></div></div>`}
   if(!list.length)h+=`<div class="card"><div class="empty"><b>Belum ada tim main</b>Tidak ada booking, member, atau sparing di tanggal ini.</div></div>`;
@@ -2386,7 +2425,7 @@ function renderTim(){
     const c=calc(r);
     let chips="";
     if(live)chips+=`<span class="chip live">Sedang main</span>`;
-    if(r.batal)chips+=`<span class="chip cx">Dibatalkan</span>`;
+    if(r.batal)chips+=`<span class="chip cx">${r.libur||"Dibatalkan"}</span>`;
     if(r.tipe==="sparing")chips+=`<span class="chip spr">Sparing</span>`;
     chips+=`<span class="chip ${r.status==="Member"?"mem":""}">${r.status}</span>`;
     let payHtml="";
@@ -2419,7 +2458,7 @@ function renderTim(){
         ulasanBtn+=wa?`<button type="button" class="btn-ulasan" data-act="ulasanwa" data-wa="${encodeURIComponent(wa)}" data-nama="${encodeURIComponent(tim)}">⭐ Kirim ulasan${label}</button>`:`<button type="button" class="btn-ulasan" disabled>Nomor WA belum ada${label}</button>`;
       }
     }
-    h+=`<div class="slot${live?" now":""}${r.batal?" batal":""}"><div class="slot-time"><b>${jamFmt(r.jam)}</b><span>s/d ${endLbl}</span><small>${r.n} jam</small></div><div><div class="slot-name">${names}</div>${r.extra.length?`<div class="slot-extra">Bersama: ${esc(r.extra.join(", "))}</div>`:""}<div class="chips">${chips}</div>${r.batal&&r.alasan?`<div class="cx-reason">Alasan batal: <b>${esc(r.alasan)}</b></div>`:""}</div>${payHtml}${ulasanBtn}</div>`;
+    h+=`<div class="slot${live?" now":""}${r.batal?" batal":""}"><div class="slot-time"><b>${jamFmt(r.jam)}</b><span>s/d ${endLbl}</span><small>${r.n} jam</small></div><div><div class="slot-name">${names}</div>${r.extra.length?`<div class="slot-extra">Bersama: ${esc(r.extra.join(", "))}</div>`:""}<div class="chips">${chips}</div>${r.batal&&r.alasan?`<div class="cx-reason">${r.libur?"Keterangan":"Alasan batal"}: <b>${esc(r.alasan)}</b></div>`:""}</div>${payHtml}${ulasanBtn}</div>`;
   }
   $("#timBody").innerHTML=h;
 }
@@ -2905,9 +2944,14 @@ function chartDaily(n,dates,masuk,keluar){
 }
 
 /* ---------- daftar tim main untuk sheet Excel ke-4 (booking + member + sparing, dari data periode laporan) ---------- */
+/* "(19:00-21:00)" pada keterangan = satu pembayaran untuk beberapa jam */
+function rentangJam(ket){
+  const m=/\((\d{1,2})[:.]?\d{0,2}\s*-\s*(\d{1,2})/.exec(String(ket||""));if(!m)return null;
+  const hv=h=>h<7?h+24:h,a=hv(+m[1]);let b=hv(+m[2]);if(b<=a)b+=24;return[a,b];
+}
 function buildTimExport(lo,hi){
   const hv=h=>h<7?h+24:h;
-  const rows=[];
+  const rows=[],off=[];
   const mk=(d,jam,nama,tipe,o={})=>({d,jam,nama,tipe,spar:!!o.spar,sk:o.sk||"",dp:o.dp||0,mDp:o.mDp||"",mets:[],n:1,lawan:"",extra:!!o.extra,batal:!!o.batal,alasan:o.alasan||""});
   for(const b of Object.values(S.d.booking||{})){
     if(!b||!b.tgl)continue;const[d,j]=String(b.tgl).split("T");if(d<lo||d>hi)continue;
@@ -2920,8 +2964,16 @@ function buildTimExport(lo,hi){
     const hari=HARI[parseD(d).getDay()];
     for(const m of Object.values(S.d.member||{})){
       if(!m)continue;const nama=String(m.nama||"").trim();
-      if(!nama||nama.toUpperCase()==="OFF"||m.hari!==hari||!activeOn(m,d)||liburOn(m,d))continue;
+      if(!nama||nama.toUpperCase()==="OFF"||m.hari!==hari||!activeOn(m,d))continue;
       const jam=String(m.jam||"").substring(0,5);
+      if(liburOn(m,d)){
+        /* libur: tetap dicatat. Kalau jadwalnya dipindah, sebut tanggal barunya */
+        const pindah=Object.values(S.d.booking||{}).find(b=>b&&b.oneDayOverride===true&&b.originalTanggal===d&&String(b.originalJam||"").substring(0,5)===jam&&nm(b.nama)===nm(nama));
+        const[pd,pj]=String(pindah&&pindah.tgl||"").split("T");
+        const ket=pindah?`Dipindah ke ${dShort(pd)} ${jamFmt(pj)}`:"Tim minta libur";
+        for(const t of [nama,...extraTeams(m.timTambahan,nama)])off.push({...mk(d,jam,t,"Member",{extra:t!==nama}),libur:ket});
+        continue;
+      }
       const ex=rows.find(r=>r.d===d&&r.jam===jam&&nm(r.nama)===nm(nama));
       if(ex)ex.tipe="Member";else rows.push(mk(d,jam,nama,"Member"));
       for(const t of extraTeams(m.timTambahan,nama))if(!rows.find(r=>r.d===d&&r.jam===jam&&nm(r.nama)===nm(t)))rows.push(mk(d,jam,t,"Member",{extra:true}));
@@ -2935,15 +2987,17 @@ function buildTimExport(lo,hi){
   const mOf=(it,n)=>parts(it,n).filter(p=>p.jumlah>0||p.metode==="Free").map(p=>p.metode);
   for(const it of Object.values(S.d.pemasukan||{})){
     if(!it||!it.tgl||it.tgl<lo||it.tgl>hi||it.masukKe==="minuman")continue;
-    const ket=String(it.ket||""),mj=/\((\d{1,2})[:.]?\d{0,2}\s*-/.exec(ket),jamP=mj?hv(parseInt(mj[1],10)):null;
+    const ket=String(it.ket||""),mj=/\((\d{1,2})(?:[:.]\d{2}(?=\s*[-)])|(?=\s*-))/.exec(ket),jamP=mj?hv(parseInt(mj[1],10)):null;
     const c=[[nm(it.timNamaBersih||ket.replace(/\s*\(.*$/,"").replace(/^Pelunasan\s+/i,"")),1,Number(it.jumlah1!=null?it.jumlah1:it.jumlah||0)]];
     if(it.timNama2)c.push([nm(it.timNama2),2,Number(it.jumlah2||0)]);
     for(const[n,k,amt]of c){
       const mm=mOf(it,k);
       if(!n||!(amt>0||mm.length))continue;
       const tr=rows.filter(r=>r.d===it.tgl&&nm(r.nama)===n);if(!tr.length)continue;
-      const tg=(jamP!=null&&tr.find(r=>hv(parseInt(r.jam,10))===jamP))||tr[0];
-      tg.mets.push(...mm);
+      /* semua jam dalam rentang pelunasan ikut ditandai, walau barisnya terpisah (mis. satu jam sparing) */
+      const rg=rentangJam(ket),kena=rg?tr.filter(r=>{const h=hv(parseInt(r.jam,10));return h>=rg[0]&&h<rg[1]}):[];
+      if(kena.length)kena.forEach(r=>r.mets.push(...mm));
+      else((jamP!=null&&tr.find(r=>hv(parseInt(r.jam,10))===jamP))||tr[0]).mets.push(...mm);
     }
   }
   for(const rec of Object.values(S.d.pelunasan||{})){
@@ -2956,12 +3010,18 @@ function buildTimExport(lo,hi){
       tg.mets.push(rec.metode||"Cash");
     }
   }
+  /* baris libur ditambahkan setelah pembayaran dicocokkan; dilewati kalau tim tetap punya jadwal di jam itu */
+  for(const o of off)if(!rows.some(x=>x.d===o.d&&x.jam===o.jam&&nm(x.nama)===nm(o.nama)))rows.push(o);
+  const darurat=batalMap(S.d.lunas);
+  rows.forEach(r=>{if(!r.batal&&!r.libur&&!r.mets.length&&darurat.has(r.d+"|"+nm(r.nama)+"|"+r.jam))r.mets.push("Lunas darurat")});
+  const manual=statusManual(S.d.manual);
+  rows.forEach(r=>{if(!r.batal&&!r.libur&&!r.mets.length&&manual.get(r.d+"|"+nm(r.nama)+"|"+r.jam)==="LUNAS")r.mets.push("Lunas (diset admin)")});
   /* jam berurutan untuk tim yang sama → satu baris */
   rows.sort((a,b)=>a.d.localeCompare(b.d)||nm(a.nama).localeCompare(nm(b.nama))||slotMin(a.jam)-slotMin(b.jam));
   const out=[];
   for(const r of rows){
     const i=SLOTS.indexOf(r.jam),p=out[out.length-1];
-    if(p&&p.d===r.d&&nm(p.nama)===nm(r.nama)&&p.tipe===r.tipe&&p.spar===r.spar&&p.batal===r.batal&&i>=0&&SLOTS.indexOf(p.jam)+p.n===i){
+    if(p&&p.d===r.d&&nm(p.nama)===nm(r.nama)&&p.tipe===r.tipe&&p.spar===r.spar&&p.batal===r.batal&&p.libur===r.libur&&i>=0&&SLOTS.indexOf(p.jam)+p.n===i){
       p.n++;p.dp+=r.dp;if(r.mDp&&!p.mDp)p.mDp=r.mDp;p.mets.push(...r.mets);if(!p.lawan&&r.lawan)p.lawan=r.lawan;if(!p.alasan)p.alasan=r.alasan;continue;
     }
     out.push({...r,idx:i});
@@ -2970,10 +3030,23 @@ function buildTimExport(lo,hi){
   return out;
 }
 
+/* Excel: nama tim diseragamkan huruf kapital (hanya tampilan, data tidak diubah) */
+function kapitalTim(D){
+  const TAG=["Lapangan","DP booking","Member"],names=new Set();
+  const bersih=v=>String(v||"").replace(/\s*\(Booking\)/ig,"").trim();
+  const add=v=>{const t=bersih(v);if(t.length>1)names.add(t)};
+  for(const x of Object.values(D))for(const l of x.inL||[])if(TAG.includes(l.tag))add(l.title);
+  for(const src of [S.d.booking,S.d.member])for(const b of Object.values(src||{}))if(b)add(b.nama);
+  for(const it of Object.values(S.d.pemasukan||{}))if(it){add(it.timNamaBersih);add(it.timNama2)}
+  const esc_=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const res=[...names].sort((a,b)=>b.length-a.length).map(n=>new RegExp("(^|[^\\p{L}\\p{N}])("+esc_(n)+")(?![\\p{L}\\p{N}])","giu"));
+  const up=t=>res.reduce((s,re)=>s.replace(re,(m,a,b)=>a+b.toUpperCase()),String(t||""));
+  return Object.fromEntries(Object.entries(D).map(([d,x])=>[d,{...x,inL:(x.inL||[]).map(l=>TAG.includes(l.tag)?{...l,title:String(l.title||"").toUpperCase(),sub:up(l.sub)}:l)}]));
+}
 async function exportExcel(){
   const L=S.last;if(!L){toast("Data belum siap");return}
   try{
-    const{D,P,label,harian,ra,rb}=L;
+    const{D:D0,P,label,harian,ra,rb}=L,D=kapitalTim(D0);
     /* logo (dari logo.png di folder aplikasi; dilewati kalau tidak terbaca) */
     let logo=null;
     try{const r=await fetch("logo.png");if(r.ok){const u=new Uint8Array(await r.arrayBuffer());if(u[0]===0x89&&u[1]===0x50){const dv=new DataView(u.buffer);logo={bytes:u,w:dv.getUint32(16),h:dv.getUint32(20)}}}}catch(_){}
@@ -3054,25 +3127,31 @@ async function exportExcel(){
 
 
     /* 4. Tim Main: daftar tim yang main + status DP, sparing, metode pembayaran */
-    const timL=buildTimExport(harian?S.date:ra,harian?S.date:rb);
+    const timAll=buildTimExport(harian?S.date:ra,harian?S.date:rb),timL=timAll.filter(r=>!r.libur);   /* timL: tanpa yang libur, untuk hitungan */
     const tC=st({bd:1,h:"center"}),tL=st({bd:1,indent:1}),tLb=st({bd:1,indent:1,b:1}),tD=st({bd:1,fmt:"dd/mm/yyyy",h:"center"}),tM=st({bd:1,fmt:"#,##0"}),
       tYa=st({bd:1,h:"center",b:1,c:GRN,fill:GRN_BG}),tTd=st({bd:1,h:"center",c:MUT}),tSp=st({bd:1,h:"center",b:1,c:"7A5200",fill:"FFF1CC"}),tCx=st({bd:1,h:"center",b:1,c:RED,fill:RED_BG}),tWrap=st({bd:1,indent:1,wrap:1}),
       tMem=st({bd:1,h:"center",b:1,c:"1D5099"}),tNon=st({bd:1,h:"center",b:1,c:RED});   /* kolom Tipe: hanya warna huruf (Member biru, Non-Member merah), kotak tetap putih */
-    const tim=[...banner(12,"JADWAL TIM MAIN"),[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Jam",s:hN},{v:"Nama Tim",s:hNl},{v:"Lawan Sparing",s:hNl},{v:"Tipe",s:hN},{v:"DP",s:hN},{v:"Nominal DP (Rp)",s:hIn},{v:"Sparing",s:hN},{v:"Metode Pembayaran",s:hN},{v:"Catatan",s:hN},{v:"Alasan Batal",s:hNl}]];
+    const tim=[...banner(12,"JADWAL TIM MAIN"),[{v:"Tanggal",s:hN},{v:"Hari",s:hN},{v:"Jam",s:hN},{v:"Nama Tim",s:hNl},{v:"Lawan",s:hNl},{v:"Tipe",s:hN},{v:"DP",s:hN},{v:"Nominal DP (Rp)",s:hIn},{v:"Sparing",s:hN},{v:"Metode Pembayaran",s:hN},{v:"Catatan",s:hN},{v:"Alasan Batal",s:hNl}]];
     let nTim=0,nDpY=0,nSpr=0,sumDp=0;
-    for(const r of timL){
+    for(const r of timAll){
       const ya=r.dp>0,met=[...new Set([r.mDp,...r.mets].filter(Boolean))].join(" + ");
       const jamTxt=jamFmt(r.jam)+" - "+jamFmt(SLOTS[r.idx+r.n]||"02:00")+(r.n>1?` (${r.n} jam)`:"");
-      if(!r.batal){nTim++;if(ya){nDpY++;sumDp+=r.dp}if(r.spar)nSpr++}
-      tim.push([{v:serial(r.d),s:tD},{v:HARI[parseD(r.d).getDay()],s:tC},{v:jamTxt,s:tC},{v:r.nama,s:tLb},{v:r.lawan||"",s:tL},{v:r.tipe,s:r.tipe==="Member"?tMem:tNon},
+      if(!r.batal&&!r.libur){nTim++;if(ya){nDpY++;sumDp+=r.dp}if(r.spar)nSpr++}
+      tim.push([{v:serial(r.d),s:tD},{v:HARI[parseD(r.d).getDay()],s:tC},{v:jamTxt,s:tC},{v:String(r.nama||"").toUpperCase(),s:tLb},{v:String(r.lawan||"").toUpperCase(),s:tL},{v:r.tipe,s:r.tipe==="Member"?tMem:tNon},
         {v:ya?"Ya":"Tidak",s:ya?tYa:tTd},{v:ya?r.dp:"",s:tM},{v:r.spar?"Sparing":"Tidak",s:r.spar?tSp:tTd},
-        {v:met||(r.batal?"-":"Belum ada pembayaran"),s:tC},{v:r.batal?"Dibatalkan":(r.extra?"Tim tambahan member":""),s:r.batal?tCx:tC},{v:r.batal?(r.alasan||"-"):"",s:tWrap}]);
+        {v:met||(r.batal||r.libur?"-":tarifKhususTim(r.nama,r.d)===0?"Free":"Belum ada pembayaran"),s:tC},{v:r.libur?r.libur:r.batal?"Dibatalkan":(r.extra?"Tim tambahan member":""),s:r.libur?tSp:r.batal?tCx:tC},{v:r.batal?(r.alasan||"-"):"",s:tWrap}]);
+      /* batal / libur: satu baris diberi tanda merah */
+      if(r.batal||r.libur){
+        const C={h:"center"},I={indent:1};
+        const gaya=[{fmt:"dd/mm/yyyy",h:"center"},C,C,{indent:1,b:1},I,{h:"center",b:1},C,{fmt:"#,##0"},C,C,{h:"center",b:1},{indent:1,wrap:1}];
+        tim[tim.length-1].forEach((c,i)=>{c.s=st({bd:1,fill:RED_BG,c:RED,...gaya[i]})});
+      }
     }
     const lastTim=tim.length;
-    tim.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:`${nTim} tim main · ${nDpY} pakai DP · ${nSpr} sparing`,s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},lastTim>=5?{f:`SUBTOTAL(109,H5:H${lastTim})`,v:sumDp,s:tGn}:{v:sumDp,s:tGn},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb}]);
+    tim.push([{v:"TOTAL",s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:`${nTim} tim main · ${nDpY} pakai DP · ${nSpr} sparing · ${timAll.length-timL.length} libur`,s:tN},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},lastTim>=5?{f:`SUBTOTAL(109,H5:H${lastTim})`,v:sumDp,s:tGn}:{v:sumDp,s:tGn},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb},{v:"",s:tNb}]);
     const timHt={...BAN_HT,3:26,[tim.length-1]:24};
     /* baris diperbesar kalau alasan batal panjang */
-    timL.forEach((r,i)=>{if(r.batal&&r.alasan.length>32)timHt[i+4]=Math.ceil(r.alasan.length/30)*16+4});
+    timAll.forEach((r,i)=>{if(r.batal&&r.alasan.length>32)timHt[i+4]=Math.ceil(r.alasan.length/30)*16+4});
 
     /* 5-6. Rincian Lapangan & Rincian Minuman, masing-masing dipisah Cash dan Transfer */
     const sSec=c=>st({fill:c,c:"FFFFFF",b:1,sz:12,indent:1}),sSecB=c=>st({fill:c}),sPcs=st({bd:1,fmt:"#,##0",h:"center"}),sNone=st({i:1,c:MUT,indent:1});
@@ -3385,7 +3464,7 @@ async function exportExcel(){
       ["Lapangan",splitSheet(["Lapangan","DP booking","Member"],false)],
       ["Minuman",splitSheet(["Minuman"],true)],
       ["Per Hari",sheetXml(per,{widths:[16,14,18,18,18],ht:perHt,freeze:4,drawing:!!logo})],
-      ["Tim Main",sheetXml(tim,{widths:[13,11,20,28,timL.some(r=>r.lawan)?24:16,13,8,16,11,24,timL.some(r=>r.batal||r.extra)?20:14,timL.some(r=>r.alasan)?36:16],ht:timHt,freeze:4,filter:`A4:L${lastTim}`,land:true,drawing:!!logo})],
+      ["Tim Main",sheetXml(tim,{merges:[`D${tim.length}:G${tim.length}`],tight:[3,4,11],keep:timAll.some(r=>r.alasan.length>30)?[11]:[],widths:[13,11,20,28,timAll.some(r=>r.lawan)?24:16,13,8,16,11,24,timAll.some(r=>r.libur)?28:timAll.some(r=>r.batal||r.extra)?20:14,timAll.some(r=>r.alasan.length>30)?32:16],ht:timHt,freeze:4,filter:`A4:L${lastTim}`,land:true,drawing:!!logo})],
       ["Pajak",sheetXml(pjk,{merges:["C5:F5","C6:F6","C7:F7",`C${simR}:F${simR}`,`C${simR+1}:F${simR+1}`],widths:[44,18,20,20,22,22],ht:pjkHt,freeze:3,dv:pjkDv,land:true,drawing:!!logo})],
       ["Pajak Harian",sheetXml(pdRows,{widths:[14,12,19,17,21,21,20],ht:pdHt,freeze:4,filter:`A4:G${pdLast}`,land:true,drawing:!!logo})],
       ["Lap Pajak Real",sheetXml(lp,lpOpt)],
