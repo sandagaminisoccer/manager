@@ -4174,6 +4174,7 @@ function form(mode){
   const tulis=t=>{info.textContent=t};
   const popup=(jenis,kepala,isi,ya)=>{
     pop?.remove();pop=el("div",null,{id:"km-pop"});
+    if(jenis==="gagal"&&mode==="input"&&!edit)nama.value=wa.value="";
     const kartu=el("section",null,{role:jenis==="muat"?"status":"alertdialog"}),ikon=el("div",null,{className:"ikon "+jenis});
     ikon.append(el("span",{muat:"⚽",ok:"✓",gagal:"✕",tanya:"?"}[jenis]));
     kartu.append(ikon,el("h3",kepala),el("p",isi));
