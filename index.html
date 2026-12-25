@@ -3979,5 +3979,124 @@ window.kirimUlasanKePelanggan=function(waEnc,namaEnc){
   if(history.state&&history.state.nav){abaikan=true;history.go(-history.state.nav)}
 })();
 </script>
+<script type="module">
+/* ===== Tambah nomor WA manual (menu Manajer di aplikasi Kontak Tim), dengan cek data ganda ===== */
+import{initializeApp}from"https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import{getDatabase,ref,get,runTransaction,update,remove,onValue}from"https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+const db1=getDatabase(initializeApp({apiKey:"AIzaSyB_Fk-mCS90h0mACN9IVJ2L9PiNbOlS2Q8",authDomain:"miniso1.firebaseapp.com",databaseURL:"https://miniso1-default-rtdb.firebaseio.com",projectId:"miniso1",storageBucket:"miniso1.firebasestorage.app",messagingSenderId:"102176965901",appId:"1:102176965901:web:0f72097a34f5872fd79c44"},"km1")),db2=getDatabase(initializeApp({apiKey:"AIzaSyDO6gVCRzTClDEwAS2FAWZVf-pB5CG2Pbc",authDomain:"foto-mahasiswa.firebaseapp.com",databaseURL:"https://foto-mahasiswa-default-rtdb.firebaseio.com",projectId:"foto-mahasiswa",storageBucket:"foto-mahasiswa.firebasestorage.app",messagingSenderId:"829974127023",appId:"1:829974127023:web:95f3f0dfe36e2644f40f5a",measurementId:"G-ZYMW08YG9Y"},"km2"));
+const el=(t,teks,p)=>{const e=document.createElement(t);if(teks!=null)e.textContent=teks;return Object.assign(e,p)};
+const kunci=n=>String(n||"").replace(/\s*\(booking\)\s*$/i,"").normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+const nomor=v=>{let d=String(v||"").replace(/\D/g,"").replace(/^620?(?=8)/,"0").replace(/^(?=8)/,"0");return/^08\d{7,12}$/.test(d)?d:""};
+/* kumpulkan semua pasangan nama + nomor dari satu cabang */
+async function isiCabang(db){
+  const nodes=["teamProfiles","booking","member","memberTanpaJadwal","sparring"],out=[];
+  const hasil=await Promise.all(nodes.map(n=>get(ref(db,n))));
+  const jelajah=o=>{if(!o||typeof o!=="object")return;
+    const wa=o.wa||o.noHp||o.whatsapp||o.waA||o.waTimA;
+    if(o.nama||o.normalizedNama||wa)out.push([o.nama||o.normalizedNama||o.timA,wa]);
+    if(o.timA||o.timB){out.push([o.timA,wa]);out.push([o.timB,o.waB||o.waTimB||o.noHpB||o.waLawan])}
+    [].concat(o.timTambahan||[]).forEach(t=>out.push([typeof t==="string"?t:t&&t.nama,""]));
+    Object.values(o).forEach(jelajah)};
+  hasil.forEach(s=>jelajah(s.val()));
+  return out;
+}
+const ganda=(rows,no)=>{
+  const a=rows.find(r=>nomor(r[1])===no);return a?"Nomor ini sudah ada"+(a[0]?" atas nama "+a[0]:""):"";
+};
+const css=el("style",`
+#km-buka{width:100%;margin:0 0 12px;padding:14px;border:0;border-radius:18px;background:linear-gradient(135deg,#1b6f7a,#124c55);color:#fff;font:800 14px inherit;font-family:inherit}
+html body #tim-pintas>#km-buka{grid-column:1/-1;justify-content:center;background:linear-gradient(135deg,#1b6f7a,#124c55);color:#fff;margin:0}
+#km{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:20px;background:#04141599}
+#km form{width:100%;max-width:360px;max-height:100%;overflow:auto;display:grid;gap:10px;padding:20px;border-radius:24px;background:#fffdf8;color:#0f292a}
+#km label{display:grid;gap:4px;font-size:13px;font-weight:800}
+#km input,#km button{font:inherit;font-size:16px;height:46px;padding:0 12px;border-radius:13px;border:1px solid #d8e4e1;background:#fff;color:#0f292a;min-width:0}
+#km p{margin:0;font-size:13px;font-weight:700;line-height:1.4;color:#b91c1c}#km p.ok{color:#15803d}
+#km-pop{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#041415b3;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#km #km-pop>section{display:grid;justify-items:center;gap:12px;width:100%;max-width:300px;max-height:100%;overflow:auto;padding:28px 22px 22px;border-radius:28px;background:#fffdf8;color:#0f292a;text-align:center;box-shadow:0 24px 60px #0006;animation:km-muncul .28s cubic-bezier(.2,.9,.3,1.3)}
+#km-pop .ikon{position:relative;width:84px;height:84px;display:grid;place-items:center;font-size:32px}
+#km-pop .muat::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#1b6f7a00 10%,#1b6f7a 65%,#22c55e);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px));animation:km-putar .9s linear infinite}
+#km-pop .muat span{animation:km-putar 1.8s linear infinite reverse;line-height:1}
+#km-pop .ok,#km-pop .gagal{border-radius:50%;color:#fff;font-size:44px;font-weight:800;background:#16a34a;box-shadow:0 0 0 10px #16a34a22}
+#km-pop .gagal{background:#dc2626;box-shadow:0 0 0 10px #dc262622}
+#km-pop h3{margin:4px 0 0;font-size:18px}#km #km-pop p{color:#476769}
+#km #km-pop button{width:100%;margin-top:4px;background:#17616b;color:#fff;border:0;font-weight:800}
+@keyframes km-putar{to{transform:rotate(1turn)}}@keyframes km-muncul{from{opacity:0;transform:scale(.85)}}
+#km div.aksi{display:flex;gap:8px}
+#km-riw{display:grid;gap:8px}#km-riw small{font-size:12px;font-weight:700;color:#64898b}
+#km .baris{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;border:1px solid #efe6d3;border-radius:14px}
+#km .baris span{flex:1;min-width:0;font-size:13px;font-weight:800;overflow-wrap:anywhere}#km .baris small{display:block}
+#km .baris button{height:36px;font-size:12px;font-weight:800;color:#17616b}#km .baris button.hapus{color:#b91c1c}
+#km #km-pop button.merah{background:#dc2626}#km #km-pop button.polos{background:#eef4f3;color:#0f292a}#km div.aksi button{flex:1;font-weight:800}#km button[type=submit]{background:#17616b;color:#fff;border:0}`);
+document.head.append(css);
+function form(){
+  const o=el("div",null,{id:"km"}),f=el("form"),nama=el("input",null,{maxLength:60,autocomplete:"off"}),
+    wa=el("input",null,{required:true,type:"tel",inputMode:"tel",placeholder:"08xxxxxxxxxx"}),
+    info=el("p",null,{role:"status"}),tutup=el("button","Tutup",{type:"button"}),simpan=el("button","Simpan",{type:"submit"}),
+    aksi=el("div",null,{className:"aksi"}),judul=el("b","Tambah nomor WA"),l1=el("label","Nama tim (boleh kosong)"),l2=el("label","Nomor WhatsApp"),
+    jumlah=el("b","Riwayat"),daftar=el("section",null,{id:"km-riw"});
+  let edit=null,pop=null,stop=()=>{};
+  l1.append(nama);l2.append(wa);aksi.append(tutup,simpan);f.append(judul,l1,l2,info,aksi,jumlah,daftar);o.append(f);document.body.append(o);
+  const tulis=t=>{info.textContent=t};
+  const popup=(jenis,kepala,isi,ya)=>{
+    pop?.remove();pop=el("div",null,{id:"km-pop"});
+    const kartu=el("section",null,{role:jenis==="muat"?"status":"alertdialog"}),ikon=el("div",null,{className:"ikon "+jenis});
+    ikon.append(el("span",{muat:"⚽",ok:"✓",gagal:"✕",tanya:"?"}[jenis]));
+    kartu.append(ikon,el("h3",kepala),el("p",isi));
+    if(jenis!=="muat"){
+      const b=el("button",ya?"Hapus":"Oke",{type:"button",className:ya?"merah":"",onclick:()=>{pop.remove();ya?.()}});
+      if(ya)kartu.append(el("button","Batal",{type:"button",className:"polos",onclick:()=>pop.remove()}));
+      kartu.append(b);
+    }
+    pop.append(kartu);o.append(pop);
+  };
+  const salah=err=>popup("gagal","Gagal",/permission/i.test(String(err&&(err.code||err.message)))?"Ditolak Firebase. Cek rules untuk kontakManajer.":"Cek internet lalu coba lagi.");
+  const baru=()=>{edit=null;nama.value=wa.value="";tulis("");judul.textContent="Tambah nomor WA";simpan.textContent="Simpan";tutup.textContent="Tutup"};
+  tutup.onclick=()=>{if(edit)return baru();stop();o.remove()};
+  const hapus=(k,x)=>popup("tanya","Hapus nomor ini?",(x.nama||"Tanpa nama")+" ("+x.wa+")",async()=>{
+    if(!navigator.onLine)return popup("gagal","Gagal","Tidak ada internet.");
+    popup("muat","Menghapus","Mohon tunggu...");
+    try{await remove(ref(db1,"kontakManajer/"+k));if(edit===k)baru();popup("ok","Terhapus","Nomor sudah dihapus.")}catch(err){salah(err)}
+  });
+  stop=onValue(ref(db1,"kontakManajer"),s=>{
+    const rows=Object.entries(s.val()||{}).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+    jumlah.textContent="Riwayat ("+rows.length+")";daftar.replaceChildren();
+    if(!rows.length)daftar.append(el("small","Belum ada nomor yang disimpan."));
+    rows.forEach(([k,x])=>{
+      const b=el("div",null,{className:"baris"}),t=el("span",x.nama||"Tanpa nama");
+      t.append(el("small",x.wa));
+      b.append(t,el("button","Edit",{type:"button",onclick:()=>{
+        edit=k;nama.value=x.nama||"";wa.value=x.wa||"";tulis("");judul.textContent="Edit nomor WA";simpan.textContent="Simpan perubahan";tutup.textContent="Batal edit";f.scrollTop=0;wa.focus();
+      }}),el("button","Hapus",{type:"button",className:"hapus",onclick:()=>hapus(k,x)}));
+      daftar.append(b);
+    });
+  },()=>{daftar.replaceChildren(el("small","Riwayat tidak bisa dimuat. Cek internet atau rules Firebase."))});
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const n=nama.value.trim().replace(/\s+/g," "),no=nomor(wa.value),lama=edit;
+    if(!no)return tulis("Nomor belum valid. Contoh: 081234567890");
+    if(!navigator.onLine)return tulis("Tidak ada internet, data belum bisa dicek.");
+    simpan.disabled=true;tulis("");popup("muat","Mengecek data","Miniso 1, Miniso 2, dan Manajer...");
+    const jeda=new Promise(r=>setTimeout(r,800));
+    try{
+      if(lama===no){
+        await Promise.all([update(ref(db1,"kontakManajer/"+no),{nama:n}),jeda]);
+      }else{
+        const[m1,m2,km]=await Promise.all([isiCabang(db1),isiCabang(db2),get(ref(db1,"kontakManajer")),jeda]);
+        for(const[tempat,rows]of[["Minisoccer 1",m1],["Minisoccer 2",m2],["data Manajer",Object.values(km.val()||{}).map(x=>[x.nama,x.wa])]]){
+          const d=ganda(rows,no);if(d)return popup("gagal","Tidak disimpan",d+" di "+tempat+".");
+        }
+        const dulu=lama?km.val()?.[lama]?.createdAt:0;
+        const r=await runTransaction(ref(db1,"kontakManajer/"+no),ada=>ada?undefined:{nama:n,wa:no,createdAt:dulu||Date.now()},{applyLocally:false});
+        if(!r.committed)return popup("gagal","Tidak disimpan","Nomor ini sudah ada di data Manajer.");
+        if(lama)await remove(ref(db1,"kontakManajer/"+lama));
+      }
+      baru();popup("ok",lama?"Perubahan disimpan":"Berhasil disimpan",(n||"Tanpa nama")+" ("+no+")");
+    }catch(err){salah(err)}finally{simpan.disabled=false}
+  };
+}
+const tombol=el("button","+ Tambah / kelola nomor WA",{id:"km-buka",type:"button",onclick:form});
+const pintas=document.getElementById("tim-pintas");
+if(pintas)pintas.append(tombol);else console.warn("tim-pintas tidak ditemukan");
+</script>
 </body>
 </html>
