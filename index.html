@@ -3652,7 +3652,7 @@ const css2=el("style");css2.textContent=css.textContent.replace(/#aj-/g,"#ly-")+
 #ly-lapis input{width:100%;box-sizing:border-box;margin:10px 0 4px;padding:12px 14px;border:1px solid #dbe4e4;border-radius:14px;font-size:16px}
 #ly-lapis .r a{display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border:0;cursor:pointer}
 #ly-lapis .r em{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:6px;background:#fef3c7;color:#92400e;font-style:normal;font-size:11px;font-weight:800}
-#ly-lapis .r .tambah{flex:0 0 44px;height:44px;border:1.5px dashed #17616b;border-radius:12px;background:#fff;color:#17616b;font-size:20px;font-weight:800;cursor:pointer}
+#ly-lapis .r .tambah{display:grid;place-items:center;padding:0;line-height:1;font-family:inherit;flex:0 0 44px;height:44px;border:1.5px dashed #17616b;border-radius:12px;background:#fff;color:#17616b;font-size:20px;font-weight:800;cursor:pointer}
 #ly-lapis .form{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(15,41,42,.45)}
 #ly-lapis .form>div{width:min(340px,100%);box-sizing:border-box;padding:18px;border-radius:20px;background:#fff}
 #ly-lapis .form b,#ly-lapis .form small{display:block}
@@ -3705,7 +3705,7 @@ function gambar(){
     return{k,nama:v.nama||k,poin,last,voucher:Math.max(0,Math.floor(poin/TARGET)-Number(v.voucherTerpakai||0)),
       chat:!v.chatTgl?"Belum di-chat":last>String(v.chatLast||"")?"Poin baru":""};
   }).filter(x=>x.poin>0&&x.last.slice(0,10)>=batas&&!/\s+vs\.?\s+/i.test(x.nama)&&!/\bpolres\b/i.test(x.nama))
-    .sort((a,b)=>(b.chat?1:0)-(a.chat?1:0)||b.poin-a.poin||b.last.localeCompare(a.last));
+    .sort((a,b)=>(cariWa(b.nama)?1:0)-(cariWa(a.nama)?1:0)||(b.chat?1:0)-(a.chat?1:0)||b.poin-a.poin||b.last.localeCompare(a.last));
   tim=rows.filter(x=>x.chat&&cariWa(x.nama));
   jTim.textContent=rows.length;jPerlu.textContent=rows.filter(x=>x.chat).length;
   const q=kunci(cari.value);
@@ -3718,7 +3718,7 @@ function gambar(){
     if(x.chat)t.append(el("em",x.chat));
     r.append(t);
     if(no){const wa=el("a");wa.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.84 9.84 0 0 0 12.04 2zm5.8 14.17c-.25.69-1.45 1.32-2 1.37-.51.05-.99.24-3.34-.7-2.83-1.12-4.62-4.02-4.76-4.2-.14-.19-1.14-1.52-1.14-2.9 0-1.38.72-2.06.98-2.34.25-.28.55-.35.74-.35l.53.01c.17.01.4-.06.62.48.23.55.78 1.9.85 2.04.07.14.11.3.02.48-.09.19-.14.3-.28.46-.14.16-.29.36-.42.48-.14.14-.28.29-.12.57.16.28.71 1.17 1.53 1.9 1.05.94 1.94 1.23 2.22 1.37.28.14.44.12.6-.07.16-.19.69-.8.88-1.08.19-.28.37-.23.62-.14.25.09 1.6.75 1.88.89.28.14.46.21.53.32.07.12.07.67-.18 1.36z"/></svg>';wa.setAttribute("aria-label","Chat WhatsApp "+x.nama);wa.href="#";wa.onclick=e=>{e.preventDefault();window.open("https://wa.me/"+no+"?text="+encodeURIComponent(pesan(x)),"_blank","noopener");tandai([x])};r.append(wa)}
-    else{const t2=el("button","+","tambah");t2.type="button";t2.setAttribute("aria-label","Tambah nomor WhatsApp "+x.nama);t2.onclick=()=>formWa(x.nama);r.append(t2)}
+    else{const t2=el("button","","tambah");t2.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';t2.type="button";t2.setAttribute("aria-label","Tambah nomor WhatsApp "+x.nama);t2.onclick=()=>formWa(x.nama);r.append(t2)}
     list.append(r);
   });
 }
