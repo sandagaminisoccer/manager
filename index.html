@@ -4316,5 +4316,40 @@ if(pintas)pintas.append(
   #km[data-mode=riwayat] #km-riw{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));padding:0 22px 22px}
 }
 </style>
+<style id="samakan-riwayat">
+/* Ajak Main, Loyalty, Tambah nomor: gaya sama dengan Riwayat nomor */
+html body #aj-lapis,html body #ly-lapis{background:linear-gradient(160deg,#fff7ea,#ffe9c4);color:#3d2200}
+html body #aj-lapis header,html body #ly-lapis header{background:linear-gradient(135deg,#ff9800,#c65f00);color:#fff;border-radius:0 0 28px 28px;box-shadow:0 10px 24px #c65f0040;font-weight:900}
+html body #aj-lapis .st,html body #ly-lapis .st{background:none;box-shadow:none;padding:0;gap:10px;text-align:left}
+html body #aj-lapis .st>span,html body #ly-lapis .st>span{padding:10px 16px;border:0;border-left:5px solid #ff9800;border-radius:18px;background:#fffdf8;box-shadow:0 6px 16px #8a4b0014;font-size:12px;font-weight:800;color:#c65f00}
+html body #aj-lapis .st b,html body #ly-lapis .st b{display:block;font-size:26px;font-weight:900;color:#3d2200}
+html body #aj-lapis .r,html body #ly-lapis .r,html body #aj-lapis summary,html body #aj-lapis .kosong{border:0;border-left:5px solid #ff9800;border-radius:18px;background:#fffdf8;box-shadow:0 6px 16px #8a4b0014}
+html body #aj-lapis .r a,html body #ly-lapis .r a{border-radius:999px;background:#ff9800;color:#fff}
+html body #ly-lapis .r .tambah{border-color:#ff9800;color:#a34f00;border-radius:50%;background:#fff1d9}
+html body #ly-lapis .semua,html body #ly-lapis .form button.ok{background:#ff9800;color:#fff}
+#km{z-index:2147483000}
+/* Tambah nomor WA: pop-up */
+#km[data-mode=input] form{gap:0;padding:0 16px 16px;background:#fff7ea;color:#3d2200}
+#km[data-mode=input] form>b{margin:0 -16px 16px;padding:18px 20px;background:linear-gradient(135deg,#ff9800,#c65f00);color:#fff;font-size:18px;font-weight:900}
+html body #km[data-mode=input] button[type=submit]{background:#ff9800}
+body.km-buka:has(#km[data-mode=input]) .top{z-index:30}
+#km[data-mode=riwayat] #km-riw{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+/* dock tetap tampil */
+body.km-buka .top{z-index:2147483001;background:transparent;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+body.km-buka .top::before,body.km-buka .top::after{display:none}
+body.km-buka .top-in>:not(.tabs),body.km-buka .top>:not(.top-in){visibility:hidden}
+body.km-buka .tabs{pointer-events:auto}
+/* saat kotak konfirmasi muncul, dock ada di belakangnya */
+body.km-buka:has(#km-pop) .top{z-index:30}
+@media (min-width:600px) and (max-width:1099px){html body #km{padding-right:108px}}
+@media (min-width:1100px){html body #km{padding-left:116px}}
+</style>
+<script>
+(function(){
+  new MutationObserver(function(){document.body.classList.toggle("km-buka",!!document.getElementById("km"))}).observe(document.body,{childList:true});
+  var t=document.querySelector(".tabs");
+  if(t)t.addEventListener("click",function(){var x=document.querySelector("#km .rw-x");if(x)x.click()},true);
+})();
+</script>
 </body>
 </html>
