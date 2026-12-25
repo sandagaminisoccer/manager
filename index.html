@@ -3666,10 +3666,10 @@ const buka=el("button");buka.id="ly-buka";buka.type="button";buka.append(el("spa
 document.getElementById("aj-buka").after(buka);
 const lapis=el("div"),isi=el("div"),kepala=el("header"),tutup=el("button","✕"),cari=el("input"),semua=el("button","","semua"),list=el("div");
 lapis.id="ly-lapis";lapis.hidden=true;tutup.type=semua.type="button";tutup.setAttribute("aria-label","Tutup");cari.type="search";cari.placeholder="Cari nama tim...";
-const judul=el("span","Team Loyalty Reward");judul.append(el("em","5 poin = voucher "+NILAI));
+const judul=el("span","Team Loyalty Reward");
 const ring=el("div","","st"),jTim=el("b","0"),jPerlu=el("b","0"),a1=el("span"),a2=el("span");
 a1.append(jTim,"tim berpoin");a2.append(jPerlu,"perlu di-chat");ring.append(a1,a2);
-kepala.append(judul,tutup);isi.append(kepala,ring,cari,semua,list);lapis.append(isi);document.body.append(lapis);
+kepala.append(judul,tutup);isi.append(kepala,ring,semua,list);lapis.append(isi);document.body.append(lapis);
 let reward=null,profil={},booking={},spar={},member={},mulai=false,tim=[],galat="";
 const kunci=s=>String(s||"").replace(/\s*\(booking\)\s*$/i,"").trim().replace(/\s+/g," ").toLowerCase();
 const nomor=v=>{let d=String(v||"").replace(/\D/g,"");if(d[0]==="0")d="62"+d.slice(1);else if(d[0]==="8")d="62"+d;return/^628\d{7,12}$/.test(d)?d:""};
@@ -3772,8 +3772,6 @@ semuaLapis.forEach(l=>{
   const logo=document.createElement("img");logo.src="logo.png";logo.alt="";logo.width=44;logo.height=44;logo.style.objectFit="contain";t.remove();h.prepend(logo);
   new MutationObserver(atur).observe(l,{attributes:true,attributeFilter:["hidden"]});
 });
-const cari=document.querySelector('#ly-lapis input[type="search"]');
-document.querySelector("#ly-lapis header").append(cari);
 document.querySelector(".tabs").addEventListener("click",()=>semuaLapis.forEach(l=>l.hidden=true),true);
 }
 }
