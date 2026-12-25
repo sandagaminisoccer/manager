@@ -3634,7 +3634,7 @@ onValue(ref(db,"ajakMain"),snap=>{
     const judul=g?v.admin+" · "+new Date(v.shiftTgl+"T12:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})+", shift "+v.shift:"Tanpa keterangan admin";
     h.append(el("span",judul),el("span",g?isiGrup.length+"/5":String(isiGrup.length)));list.append(h);
     isiGrup.forEach(([no,x])=>{
-      const r=el("div","","r"),t=el("span",x.nama||"0"+no.slice(2)),wa=el("a","WA");
+      const r=el("div","","r"),t=el("span",x.nama||"0"+no.slice(2)),wa=el("a");wa.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.84 9.84 0 0 0 12.04 2zm5.8 14.17c-.25.69-1.45 1.32-2 1.37-.51.05-.99.24-3.34-.7-2.83-1.12-4.62-4.02-4.76-4.2-.14-.19-1.14-1.52-1.14-2.9 0-1.38.72-2.06.98-2.34.25-.28.55-.35.74-.35l.53.01c.17.01.4-.06.62.48.23.55.78 1.9.85 2.04.07.14.11.3.02.48-.09.19-.14.3-.28.46-.14.16-.29.36-.42.48-.14.14-.28.29-.12.57.16.28.71 1.17 1.53 1.9 1.05.94 1.94 1.23 2.22 1.37.28.14.44.12.6-.07.16-.19.69-.8.88-1.08.19-.28.37-.23.62-.14.25.09 1.6.75 1.88.89.28.14.46.21.53.32.07.12.07.67-.18 1.36z"/></svg>';wa.setAttribute("aria-label","Chat WhatsApp");
       const jam=new Date(x.tgl).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
       t.append(el("small",(x.nama?"0"+no.slice(2)+" · ":"")+jam));
       wa.href="https://wa.me/"+no.replace(/\D/g,"");wa.target="_blank";wa.rel="noopener";
@@ -3756,6 +3756,7 @@ semua.onclick=()=>{
 const css3=document.createElement("style");css3.textContent=`
 #aj-lapis,#ly-lapis{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 #aj-lapis header,#ly-lapis header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:12px;margin:0 -14px 12px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 14px;border-radius:0 0 24px 24px;box-shadow:0 8px 20px rgba(15,41,42,.18)}
+#aj-lapis .r a,#ly-lapis .r a{display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0}
 #aj-lapis header>span,#ly-lapis header>span{flex:1;min-width:0}
 #aj-lapis .st,#ly-lapis .st{margin:0 0 6px}
 #ly-lapis header input{flex:0 0 100%;margin:0;border:0;background:#fff}
@@ -3768,7 +3769,7 @@ const semuaLapis=[...document.querySelectorAll("#aj-lapis,#ly-lapis")];
 const atur=()=>document.body.classList.toggle("lapis-buka",semuaLapis.some(l=>!l.hidden));
 semuaLapis.forEach(l=>{
   const h=l.querySelector("header"),t=h.querySelector("button");
-  t.textContent="←";t.setAttribute("aria-label","Kembali");h.prepend(t);
+  const logo=document.createElement("img");logo.src="logo.png";logo.alt="";logo.width=44;logo.height=44;logo.style.objectFit="contain";t.remove();h.prepend(logo);
   new MutationObserver(atur).observe(l,{attributes:true,attributeFilter:["hidden"]});
 });
 const cari=document.querySelector('#ly-lapis input[type="search"]');
