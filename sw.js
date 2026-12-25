@@ -1,80 +1,18 @@
-/* Service Worker — Manager Sandaga Minisoccer
-   Tujuan: aplikasi cepat dibuka & tetap bisa dibuka saat sinyal lemah/offline.
-   Data Firebase TIDAK disentuh di sini.
-   >>> Setiap kali upload versi baru index.html ke GitHub, naikkan angka VERSION di bawah. <<< */
-const VERSION = 'v79';
-const SHELL = 'manager-shell-' + VERSION;
-const LIBS = 'manager-libs-' + VERSION;
-const SHELL_FILES = ['./', 'index.html', 'manifest.json', 'ikon.png', 'ikon-192.png', 'ikon-180.png', 'ikon-maskable-512.png', 'logo.png', 'ulasan.jpg'];
-const NAV_TIMEOUT = 3500;   // jaringan lebih lambat dari ini → pakai salinan perangkat
-
-const LIB_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil((async () => {
-    const c = await caches.open(SHELL);
-    await Promise.all(SHELL_FILES.map((f) => c.add(f).catch(() => {})));
-    await self.skipWaiting();
-  })());
-});
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil((async () => {
-    const keep = [SHELL, LIBS];
-    for (const k of await caches.keys()) if (k.startsWith('manager-') && !keep.includes(k)) await caches.delete(k);
-    await self.clients.claim();
-  })());
-});
-
-const okToCache = (r) => r && (r.ok || r.type === 'opaque');
-
-async function networkFirst(req) {
-  const cache = await caches.open(SHELL);
-  const cached = (await cache.match(req, { ignoreSearch: true })) ||
-                 (await cache.match(new URL('index.html', self.registration.scope).href));
-  const net = fetch(req).then((res) => { if (okToCache(res)) cache.put(req, res.clone()); return res; });
-  if (!cached) return net;
-  try {
-    const res = await Promise.race([net, new Promise((r) => setTimeout(() => r(null), NAV_TIMEOUT))]);
-    if (res) return res;
-  } catch (_) { /* offline → salinan */ }
-  net.catch(() => {});
-  return cached;
-}
-
-async function staleWhileRevalidate(req, cacheName) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(req, { ignoreSearch: cacheName === SHELL });
-  const net = fetch(req).then((res) => { if (okToCache(res)) cache.put(req, res.clone()); return res; });
-  if (cached) { net.catch(() => {}); return cached; }
-  return net;
-}
-
-async function cacheFirst(req) {
-  const cache = await caches.open(LIBS);
-  const cached = await cache.match(req);
-  if (cached) return cached;
-  const res = await fetch(req);
-  if (okToCache(res)) cache.put(req, res.clone());
-  return res;
-}
-
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-
-  if (url.origin === self.location.origin) {
-    if (url.pathname.endsWith('/sw.js')) return;
-    if (req.mode === 'navigate' || /\.html?$/.test(url.pathname)) { e.respondWith(networkFirst(req)); return; }
-    e.respondWith(staleWhileRevalidate(req, SHELL));
-    return;
-  }
-  if (LIB_HOSTS.includes(url.hostname)) {
-    // Firebase SDK (versi terkunci 9.22.0) dan file font → cache-first; stylesheet font → stale-while-revalidate
-    const pinned = url.pathname.includes('/firebasejs/') || url.hostname === 'fonts.gstatic.com';
-    if (url.hostname === 'www.gstatic.com' && !url.pathname.includes('/firebasejs/')) return;
-    e.respondWith(pinned ? cacheFirst(req) : staleWhileRevalidate(req, LIBS));
-  }
-  // semua yang lain (Firebase database, dsb.) → tidak disentuh
+/* Service Worker — Kontak Tim Sandaga. Naikkan VERSION setiap upload index.html baru. */
+const VERSION='v23', CACHE='kontak-'+VERSION;
+const FILES=['./','index.html','manifest.json','ikon.png','ikon-192.png','logo.png',
+  'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js','https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('kontak-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+  const r=e.request,u=new URL(r.url);
+  if(r.method!=='GET')return;
+  const lib=u.pathname.includes('/firebasejs/')||u.hostname.startsWith('fonts.');
+  if(u.origin!==location.origin&&!lib)return; // data Firebase tidak disimpan
+  e.respondWith(caches.open(CACHE).then(async c=>{
+    const hit=await c.match(r,{ignoreSearch:true});
+    const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res});
+    if(hit){e.waitUntil(net.catch(()=>{}));return hit}
+    return net;
+  }));
 });
