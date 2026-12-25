@@ -1,6 +1,36 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<script id="wa-langsung-windows">
+/* Windows: tautan WhatsApp langsung membuka aplikasi WhatsApp, tanpa halaman perantara di browser. HP tidak diubah. */
+(function(){
+  window.__waHref=function(u){return u};
+  if(!/Windows NT/.test(navigator.userAgent))return;
+  function keApp(u){
+    try{
+      var x=new URL(String(u),location.href),no="";
+      if(x.hostname==="wa.me")no=x.pathname.replace(/\D/g,"");
+      else if(x.hostname==="api.whatsapp.com"&&x.pathname.indexOf("/send")===0)no=(x.searchParams.get("phone")||"").replace(/\D/g,"");
+      else return"";
+      var t=x.searchParams.get("text"),q=[];
+      if(no)q.push("phone="+no);
+      if(t)q.push("text="+encodeURIComponent(t));
+      return q.length?"whatsapp://send?"+q.join("&"):"";
+    }catch(e){return""}
+  }
+  window.__waHref=function(u){return keApp(u)||u};
+  var buka=window.open;
+  window.open=function(u){
+    var a=keApp(u);
+    if(a){location.href=a;return window}
+    return buka.apply(window,arguments);
+  };
+  document.addEventListener("click",function(e){
+    var l=e.target&&e.target.closest&&e.target.closest("a[href]"),a=l&&keApp(l.href);
+    if(a){e.preventDefault();location.href=a}
+  },true);
+})();
+</script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <title>MANAJER SANDAGA MINISOCCER</title>
@@ -3669,7 +3699,8 @@ const judul=el("span","Team Loyalty Reward");
 const ring=el("div","","st"),jTim=el("b","0"),jPerlu=el("b","0"),labelPerlu=el("span","perlu di-chat"),a1=el("span"),a2=el("span");
 a1.append(jTim,"tim berpoin");a2.append(jPerlu,labelPerlu);ring.append(a1,a2);
 kepala.append(judul,tutup);isi.append(kepala,ring,semua,list);lapis.append(isi);document.body.append(lapis);
-let reward=null,profil={},booking={},spar={},member={},mulai=false,tim=[],galat="";
+let reward=null,profil={},booking={},spar={},member={},memberTJ={},pemas=null,mulai=false,tim=[],galat="";
+const batasMain=()=>addDays(todayStr(),-30);
 const kunci=s=>String(s||"").replace(/\s*\(booking\)\s*$/i,"").trim().replace(/\s+/g," ").toLowerCase();
 const nomor=v=>{let d=String(v||"").replace(/\D/g,"");if(d[0]==="0")d="62"+d.slice(1);else if(d[0]==="8")d="62"+d;return/^628\d{7,12}$/.test(d)?d:""};
 function cariWa(nama){
@@ -3685,11 +3716,46 @@ function cariWa(nama){
   const m=Object.values(member).flatMap(h=>Object.values(h||{})).find(c=>c&&kunci(c.nama)===k&&nomor(c.wa));
   return m?nomor(m.wa):"";
 }
+/* Tanggal main tercatat (30 hari), aturan hitungnya sama dengan compute() di aplikasi admin */
+function tglMain(k){
+  const key=n=>kunci(n).replace(/[.#$\/\[\]]/g,"_");
+  const dasar=n=>String(n||"").split(/\s+vs\.?\s+/i)[0];
+  const jamDari=m=>m?("0"+m[1]).slice(-2)+":"+m[2]:"";
+  const hariIni=todayStr(),mem=new Set();
+  Object.values(member).forEach(h=>Object.values(h||{}).forEach(c=>{if(c&&c.type!=="off"&&!(c.berhenti&&String(c.berhenti)<=hariIni))mem.add(key(c.nama))}));
+  Object.values(memberTJ).forEach(c=>{if(c&&typeof c==="object"&&!(c.berhenti&&String(c.berhenti)<=hariIni))mem.add(key(c.nama))});
+  const lunas=(ps,metode,jumlah)=>{if(ps)return String(ps).toLowerCase()==="paid";const m=String(metode||"");return m!=="Free"&&m!=="Belum Bayar"&&Number(jumlah||0)>0};
+  const hasil=new Set();
+  Object.values(pemas||{}).forEach(p=>{
+    if(!p||p.batal||p.cancel||p.dibatalkan)return;
+    const ket=String(p.ket||""),tgl=String(p.tgl||"").slice(0,10);
+    if(!/pelunasan/i.test(ket)||tgl<batasMain()||tgl>hariIni)return;
+    const jam=jamDari(ket.match(/\((\d{1,2}):(\d{2})/));
+    const beri=(n,st,ok)=>{n=dasar(n);if(key(n)===k&&ok&&!/^member$/i.test(String(st||"").trim())&&!mem.has(k))hasil.add(tgl+"|"+jam)};
+    const n1=p.timNamaBersih||ket.replace(/^Pelunasan\s+/i,"").replace(/\s*\(.*$/,"");
+    const ok1=lunas(p.paymentStatus1,p.metode1||p.metode,p.jumlah1!=null?p.jumlah1:p.jumlah);
+    beri(n1,p.status1,ok1);
+    const n2=String(p.timNama2||"").replace(/\s*\(Booking\)\s*$/i,"").trim();
+    if(n2&&String(p.jenisPembayaran||"").toLowerCase()==="sparing")beri(n2,p.status2,lunas(p.paymentStatus2,p.metode2,p.jumlah2));
+    else if(jam&&ok1&&key(dasar(n1))){
+      const k1=key(dasar(n1));
+      Object.values(spar).forEach(sp=>{
+        if(!sp||String(sp.status||"").toLowerCase()!=="matched"||sp.batal||sp.cancel)return;
+        if(String(sp.tanggal||"").slice(0,10)!==tgl||jamDari(String(sp.jam||"").match(/(\d{1,2}):(\d{2})/))!==jam)return;
+        const ka=key(dasar(sp.timA)),kb=key(dasar(sp.timB));
+        if(ka===k1&&kb)beri(sp.timB,sp.statusB,true);else if(kb===k1&&ka)beri(sp.timA,sp.statusA,true);
+      });
+    }
+  });
+  const BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"],HRI=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
+  return[...hasil].sort().map(v=>{const[t,j]=v.split("|"),[y,m,d]=t.split("-").map(Number);return HRI[new Date(y,m-1,d).getDay()]+", "+d+" "+BLN[m-1]+" "+y+(j?" • "+j.replace(":","."):"")});
+}
 function pesan(x){
   const h=new Date().getHours(),salam=h>=5&&h<11?"Selamat pagi":h>=11&&h<15?"Selamat siang":h>=15&&h<18?"Selamat sore":"Selamat malam";
   const awal=salam+" tim *"+x.nama+"* 👋\n\n",akhir="\n\nBooking bisa lewat sini:\n"+LINK;
-  if(x.voucher>0)return awal+"Selamat! Tim kamu punya *"+x.voucher+" voucher "+NILAI+"* di Sandaga Minisoccer 🎉\n\nYuk pakai di booking berikutnya! Hubungi kami untuk pilih jadwal main ⚽"+akhir;
-  return awal+"Terima kasih sudah main di Sandaga Minisoccer! Poin loyalty tim kamu sekarang *"+x.poin+" poin* ("+(x.poin%TARGET)+"/"+TARGET+").\n\nTinggal *"+(TARGET-x.poin%TARGET)+" booking lunas lagi* untuk dapat voucher "+NILAI+" 🎁\n\nYuk booking lagi jadwal main berikutnya! ⚽🔥"+akhir;
+  const L=tglMain(x.k),tg=L.length?"\n\n📅 *Tanggal main yang tercatat (30 hari terakhir):*\n"+L.map((t,i)=>(i+1)+". "+t).join("\n"):"";
+  if(x.voucher>0)return awal+"Selamat! Tim kamu punya *"+x.voucher+" voucher "+NILAI+"* di Sandaga Minisoccer 🎉"+tg+"\n\nYuk pakai di booking berikutnya! Hubungi kami untuk pilih jadwal main ⚽"+akhir;
+  return awal+"Terima kasih sudah main di Sandaga Minisoccer! Poin loyalty tim kamu sekarang *"+x.poin+" poin* ("+(x.poin%TARGET)+"/"+TARGET+")."+tg+"\n\nTinggal *"+(TARGET-x.poin%TARGET)+" booking lunas lagi* untuk dapat voucher "+NILAI+" 🎁\n\nYuk booking lagi jadwal main berikutnya! ⚽🔥"+akhir;
 }
 function tandai(daftar){
   const up={};daftar.forEach(x=>{up["loyaltyReward/"+x.k+"/chatTgl"]=Date.now();up["loyaltyReward/"+x.k+"/chatLast"]=x.last});
@@ -3697,7 +3763,7 @@ function tandai(daftar){
 }
 function gambar(){
   list.textContent="";semua.hidden=true;
-  if(galat||reward===null){list.textContent=galat||"Memuat...";return}
+  if(galat||reward===null||pemas===null){list.textContent=galat||"Memuat...";return}
   const batas=ymd(new Date(Date.now()-30*864e5));
   const rows=Object.entries(reward).map(([k,v])=>{
     const poin=Number(v.poin||0),last=String(v.terakhirMain||"");
@@ -3738,6 +3804,8 @@ function formWa(nama){
 }
 function muat(){
   if(mulai)return;mulai=true;
+  onValue(query(ref(db,"pemasukan"),orderByChild("tgl"),startAt(batasMain())),s=>{pemas=s.val()||{};gambar()},()=>{pemas={};gambar()});
+  onValue(ref(db,"memberTanpaJadwal"),s=>{memberTJ=s.val()||{};gambar()},()=>{});
   onValue(ref(db,"loyaltyReward"),s=>{reward=s.val()||{};gambar()},()=>{galat="Data tidak bisa dibaca. Cek rules Firebase untuk loyaltyReward.";gambar()});
   onValue(ref(db,"sparring"),s=>{spar=s.val()||{};gambar()},()=>{});
   onValue(ref(db,"member"),s=>{member=s.val()||{};gambar()},()=>{});
