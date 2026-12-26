@@ -3804,15 +3804,32 @@ function tglMain(k){
   Object.values(member).forEach(h=>Object.values(h||{}).forEach(c=>{if(c&&c.type!=="off"&&!(c.berhenti&&String(c.berhenti)<=hariIni))mem.add(key(c.nama))}));
   Object.values(memberTJ).forEach(c=>{if(c&&typeof c==="object"&&!(c.berhenti&&String(c.berhenti)<=hariIni))mem.add(key(c.nama))});
   const lunas=(ps,metode,jumlah)=>{if(ps)return String(ps).toLowerCase()==="paid";const m=String(metode||"");return m!=="Free"&&m!=="Belum Bayar"&&Number(jumlah||0)>0};
+  /* Semua jam main tim di tanggal itu (2 jam = 2 baris), sama dengan jamMainTim() di aplikasi admin */
+  const tim1=n=>key(dasar(n).replace(/\s*\(booking\)\s*$/i,""));
+  const semuaJam=(n,tgl,jam,durasi)=>{
+    const set=new Set(),h=parseInt(jam,10),menit=jam.slice(3)||"00",teks=j=>("0"+j).slice(-2)+":"+menit;
+    Object.values(booking||{}).forEach(b=>{
+      if(!b||b.batal||tim1(b.nama)!==tim1(n))return;
+      const [t,w]=String(b.tgl||"").split("T"),j=parseInt(w,10);
+      if(t!==tgl||isNaN(j))return;
+      let lama=Math.max(1,Math.floor(Number(b.durasi)||1));const e=parseInt(b.jamSelesai,10);
+      if(!isNaN(e)&&e>j&&e-j<12)lama=Math.max(lama,e-j+1);
+      for(let i=0;i<lama;i++)set.add(j+i);
+    });
+    if(set.size>=durasi)return[...set].map(teks);
+    return isNaN(h)?[jam]:Array.from({length:durasi},(_,i)=>teks(h+i));
+  };
   const hasil=new Set();
   Object.values(pemas||{}).forEach(p=>{
     if(!p||p.batal||p.cancel||p.dibatalkan)return;
     const ket=String(p.ket||""),tgl=String(p.tgl||"").slice(0,10);
     if(!/pelunasan/i.test(ket)||tgl<batasMain()||tgl>hariIni)return;
     const jam=jamDari(ket.match(/\((\d{1,2}):(\d{2})/));
-    const beri=(n,st,ok)=>{n=dasar(n);if(key(n)===k&&ok&&!/^member$/i.test(String(st||"").trim())&&!mem.has(k))hasil.add(tgl+"|"+jam)};
+    let jamList=[jam];
+    const beri=(n,st,ok)=>{n=dasar(n);if(key(n)===k&&ok&&!/^member$/i.test(String(st||"").trim())&&!mem.has(k))jamList.forEach(j=>hasil.add(tgl+"|"+j))};
     const n1=p.timNamaBersih||ket.replace(/^Pelunasan\s+/i,"").replace(/\s*\(.*$/,"");
     const ok1=lunas(p.paymentStatus1,p.metode1||p.metode,p.jumlah1!=null?p.jumlah1:p.jumlah);
+    jamList=semuaJam(n1,tgl,jam,Math.max(1,Math.floor(Number(p.durasiMain)||1)));
     beri(n1,p.status1,ok1);
     const n2=String(p.timNama2||"").replace(/\s*\(Booking\)\s*$/i,"").trim();
     if(n2&&String(p.jenisPembayaran||"").toLowerCase()==="sparing")beri(n2,p.status2,lunas(p.paymentStatus2,p.metode2,p.jumlah2));
