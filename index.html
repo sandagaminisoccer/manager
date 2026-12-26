@@ -1,36 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<script id="wa-langsung-windows">
-/* Windows: tautan WhatsApp langsung membuka aplikasi WhatsApp, tanpa halaman perantara di browser. HP tidak diubah. */
-(function(){
-  window.__waHref=function(u){return u};
-  if(!/Windows NT/.test(navigator.userAgent))return;
-  function keApp(u){
-    try{
-      var x=new URL(String(u),location.href),no="";
-      if(x.hostname==="wa.me")no=x.pathname.replace(/\D/g,"");
-      else if(x.hostname==="api.whatsapp.com"&&x.pathname.indexOf("/send")===0)no=(x.searchParams.get("phone")||"").replace(/\D/g,"");
-      else return"";
-      var t=x.searchParams.get("text"),q=[];
-      if(no)q.push("phone="+no);
-      if(t)q.push("text="+encodeURIComponent(t));
-      return q.length?"whatsapp://send?"+q.join("&"):"";
-    }catch(e){return""}
-  }
-  window.__waHref=function(u){return keApp(u)||u};
-  var buka=window.open;
-  window.open=function(u){
-    var a=keApp(u);
-    if(a){location.href=a;return window}
-    return buka.apply(window,arguments);
-  };
-  document.addEventListener("click",function(e){
-    var l=e.target&&e.target.closest&&e.target.closest("a[href]"),a=l&&keApp(l.href);
-    if(a){e.preventDefault();location.href=a}
-  },true);
-})();
-</script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <title>MANAJER SANDAGA MINISOCCER</title>
@@ -1551,7 +1521,7 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
 
 
 </head>
-<body data-menu="laporan">
+<body>
 
 <header class="top">
   <div class="top-in">
@@ -2541,7 +2511,6 @@ function renderSide(){
 setInterval(renderSide,60000);
 function render(){
   renderNet();renderSide();ulBadge();
-  document.body.dataset.menu=S.tab;
   $("#view-laporan").hidden=S.tab!=="laporan";
   $("#view-tim").hidden=S.tab!=="tim";
   $("#view-catatan").hidden=S.tab!=="catatan";
@@ -3641,18 +3610,6 @@ css.textContent+=`
 #aj-lapis h4 span+span{padding:3px 10px;border-radius:99px;background:#fef3c7;color:#92400e}
 #aj-lapis h4.ok span+span{background:#dcfce7;color:#166534}
 #aj-lapis .r{border-radius:16px;padding:12px 14px;box-shadow:0 6px 16px rgba(15,23,42,.05)}`;
-css.textContent+=`
-#aj-lapis details{margin-top:10px}
-#aj-lapis summary{display:flex;align-items:center;gap:10px;padding:14px;background:#fff;border-radius:18px;box-shadow:0 6px 16px rgba(15,23,42,.06);list-style:none;cursor:pointer;font-size:14px;font-weight:800}
-#aj-lapis summary::-webkit-details-marker{display:none}
-#aj-lapis summary>span:first-child{flex:1;min-width:0}
-#aj-lapis summary small{display:block;font-size:12px;font-weight:500;color:#64748b}
-#aj-lapis summary>span+span{padding:3px 10px;border-radius:99px;background:#fef3c7;color:#92400e;font-size:12.5px}
-#aj-lapis summary.ok>span+span{background:#dcfce7;color:#166534}
-#aj-lapis summary::after{content:"›";font-size:22px;line-height:1;color:#64748b;transition:transform .15s}
-#aj-lapis details[open] summary::after{transform:rotate(90deg)}
-#aj-lapis details>.r,#aj-lapis details>p{margin:6px 0 0 10px}
-#aj-lapis details>p{font-size:13px;color:#64748b}`;
 document.head.appendChild(css);
 const el=(t,teks,kelas)=>{const e=document.createElement(t);if(teks)e.textContent=teks;if(kelas)e.className=kelas;return e};
 const buka=el("button");buka.id="aj-buka";buka.type="button";buka.append(el("span","Ajak Main"),el("span","Lihat ›"));
@@ -3663,65 +3620,28 @@ const judulAtas=el("span","Ajak Main");judulAtas.append(el("em","Kiriman penawar
 const ring=el("div","","st"),hariIni=el("b","0"),semuaJml=el("b","0"),a1=el("span"),a2=el("span");
 a1.append(hariIni,"dikirim hari ini");a2.append(semuaJml,"total nomor");ring.append(a1,a2);
 kepala.append(judulAtas,tutup);isi.append(kepala,ring,list);lapis.append(isi);document.body.append(lapis);
-let gambarAj=()=>{};const terbuka=new Set();
-/* admin jaga: aturannya sama persis dengan aplikasi admin (adminJaga menimpa pola adminJagaDefault) */
-let jaga={},jagaPola={};
-const hariShift=()=>{const d=new Date();if(d.getHours()<7)d.setDate(d.getDate()-1);return ymd(d)}; /* sebelum 07.00 = shift malam kemarin */
-const selisih=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
-const senin=k=>{const d=parseD(k);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
-function adminJaga(tgl,sh){
-  const x=Object.values(jaga).find(j=>j&&j.tanggal===tgl&&j.shift===sh);
-  if(x&&x.nama)return String(x.nama);
-  const pola=Object.values(jagaPola).filter(p=>p&&p.mulai&&p.pagi&&p.malam)
-    .sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai))||Number(a.timestamp||0)-Number(b.timestamp||0));
-  const c=pola.filter(p=>String(p.mulai)<=tgl).pop(),ke=sh==="pagi"?0:1;
-  if((!c||c.mulai<"2026-11-01")&&tgl>="2026-11-01"){
-    if(tgl==="2026-11-01")return["Jauzha","Alimin"][ke];
-    return(Math.floor(selisih("2026-11-02",tgl)/7)%2===0?["Alimin","Jauzha"]:["Jauzha","Alimin"])[ke];
-  }
-  if(c){
-    const n=tgl>="2026-11-01"?selisih(senin(c.mulai),senin(tgl))/7:selisih(c.mulai,tgl);
-    const tukar=c.bergantian!==false&&Math.abs(Math.round(n))%2===1;
-    return String((tukar?[c.malam,c.pagi]:[c.pagi,c.malam])[ke]);
-  }
-  return(Math.abs(selisih("2026-08-12",tgl))%2===1?["Alfi","Zikri"]:["Zikri","Alfi"])[ke];
-}
-onValue(ref(db,"adminJaga"),s=>{jaga=s.val()||{};gambarAj()},()=>{});
-onValue(ref(db,"adminJagaDefault"),s=>{jagaPola=s.val()||{};gambarAj()},()=>{});
-buka.onclick=()=>{gambarAj();lapis.hidden=false};tutup.onclick=()=>lapis.hidden=true;
+buka.onclick=()=>lapis.hidden=false;tutup.onclick=()=>lapis.hidden=true;
 list.textContent="Memuat...";
-onValue(ref(db,"ajakMain"),snap=>{gambarAj=()=>{
+onValue(ref(db,"ajakMain"),snap=>{
   const data=Object.entries(snap.val()||{}),grup={};
   data.sort((a,b)=>b[1].tgl-a[1].tgl).forEach(x=>{const v=x[1],g=v.shiftTgl?v.shiftTgl+"|"+v.shift+"|"+v.admin:"";(grup[g]=grup[g]||[]).push(x)});
   list.textContent="";
   semuaJml.textContent=data.length;
   hariIni.textContent=data.filter(x=>new Date(x[1].tgl).toDateString()===new Date().toDateString()).length;
-  /* shift hari ini selalu tampil, walaupun belum ada kiriman */
-  const hari=hariShift();
-  ["pagi","malam"].forEach(sh=>{
-    if(!data.some(x=>x[1].shiftTgl===hari&&String(x[1].shift).toLowerCase()===sh))grup[hari+"|"+sh+"|"+adminJaga(hari,sh)]=[];
-  });
-  /* terbaru di atas, malam sebelum pagi; kiriman tanpa keterangan paling bawah */
-  const urut=g=>{const[t,sh]=g.split("|");return g?t+(String(sh).toLowerCase()==="malam"?"2":"1"):""};
-  Object.entries(grup).sort((a,b)=>urut(b[0]).localeCompare(urut(a[0]))).forEach(([g,isiGrup])=>{
-    const[tgl,shift,admin]=g.split("|");
-    const kotak=el("details"),h=el("summary","",g&&isiGrup.length>=5?"ok":"");
-    const judul=el("span",g?"Shift "+shift:"Tanpa keterangan admin");
-    if(g)judul.append(el("small",(tgl===hari?"Hari ini":new Date(tgl+"T12:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}))+(admin?" · "+admin:"")));
-    h.append(judul,el("span",g?isiGrup.length+"/5":String(isiGrup.length)));
-    kotak.append(h);list.append(kotak);
-    kotak.open=terbuka.has(g);
-    kotak.ontoggle=()=>kotak.open?terbuka.add(g):terbuka.delete(g);
-    if(!isiGrup.length)kotak.append(el("p","Belum ada kiriman di shift ini."));
+  if(!data.length){const k=el("div","","kosong");k.append(el("b","Belum ada kiriman"),"Nomor yang dikirimi admin akan muncul di sini.");list.append(k)}
+  Object.entries(grup).forEach(([g,isiGrup])=>{
+    const v=isiGrup[0][1],h=el("h4","",g&&isiGrup.length>=5?"ok":"");
+    const judul=g?v.admin+" · "+new Date(v.shiftTgl+"T12:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})+", shift "+v.shift:"Tanpa keterangan admin";
+    h.append(el("span",judul),el("span",g?isiGrup.length+"/5":String(isiGrup.length)));list.append(h);
     isiGrup.forEach(([no,x])=>{
       const r=el("div","","r"),t=el("span",x.nama||"0"+no.slice(2)),wa=el("a");wa.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.84 9.84 0 0 0 12.04 2zm5.8 14.17c-.25.69-1.45 1.32-2 1.37-.51.05-.99.24-3.34-.7-2.83-1.12-4.62-4.02-4.76-4.2-.14-.19-1.14-1.52-1.14-2.9 0-1.38.72-2.06.98-2.34.25-.28.55-.35.74-.35l.53.01c.17.01.4-.06.62.48.23.55.78 1.9.85 2.04.07.14.11.3.02.48-.09.19-.14.3-.28.46-.14.16-.29.36-.42.48-.14.14-.28.29-.12.57.16.28.71 1.17 1.53 1.9 1.05.94 1.94 1.23 2.22 1.37.28.14.44.12.6-.07.16-.19.69-.8.88-1.08.19-.28.37-.23.62-.14.25.09 1.6.75 1.88.89.28.14.46.21.53.32.07.12.07.67-.18 1.36z"/></svg>';wa.setAttribute("aria-label","Chat WhatsApp");
       const jam=new Date(x.tgl).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
       t.append(el("small",(x.nama?"0"+no.slice(2)+" · ":"")+jam));
       wa.href="https://wa.me/"+no.replace(/\D/g,"");wa.target="_blank";wa.rel="noopener";
-      r.append(t,wa);kotak.append(r);
+      r.append(t,wa);list.append(r);
     });
   });
-};gambarAj();},()=>{list.textContent="Data tidak bisa dibaca. Cek rules Firebase untuk ajakMain."});
+},()=>{list.textContent="Data tidak bisa dibaca. Cek rules Firebase untuk ajakMain."});
 /* ===== Team Loyalty Reward (chat WA dari aplikasi manajer) ===== */
 {
 const css2=el("style");css2.textContent=css.textContent.replace(/#aj-/g,"#ly-")+`
@@ -3749,8 +3669,7 @@ const judul=el("span","Team Loyalty Reward");
 const ring=el("div","","st"),jTim=el("b","0"),jPerlu=el("b","0"),labelPerlu=el("span","perlu di-chat"),a1=el("span"),a2=el("span");
 a1.append(jTim,"tim berpoin");a2.append(jPerlu,labelPerlu);ring.append(a1,a2);
 kepala.append(judul,tutup);isi.append(kepala,ring,semua,list);lapis.append(isi);document.body.append(lapis);
-let reward=null,profil={},booking={},spar={},member={},memberTJ={},pemas=null,mulai=false,tim=[],galat="";
-const batasMain=()=>addDays(todayStr(),-30);
+let reward=null,profil={},booking={},spar={},member={},mulai=false,tim=[],galat="";
 const kunci=s=>String(s||"").replace(/\s*\(booking\)\s*$/i,"").trim().replace(/\s+/g," ").toLowerCase();
 const nomor=v=>{let d=String(v||"").replace(/\D/g,"");if(d[0]==="0")d="62"+d.slice(1);else if(d[0]==="8")d="62"+d;return/^628\d{7,12}$/.test(d)?d:""};
 function cariWa(nama){
@@ -3766,46 +3685,11 @@ function cariWa(nama){
   const m=Object.values(member).flatMap(h=>Object.values(h||{})).find(c=>c&&kunci(c.nama)===k&&nomor(c.wa));
   return m?nomor(m.wa):"";
 }
-/* Tanggal main tercatat (30 hari), aturan hitungnya sama dengan compute() di aplikasi admin */
-function tglMain(k){
-  const key=n=>kunci(n).replace(/[.#$\/\[\]]/g,"_");
-  const dasar=n=>String(n||"").split(/\s+vs\.?\s+/i)[0];
-  const jamDari=m=>m?("0"+m[1]).slice(-2)+":"+m[2]:"";
-  const hariIni=todayStr(),mem=new Set();
-  Object.values(member).forEach(h=>Object.values(h||{}).forEach(c=>{if(c&&c.type!=="off"&&!(c.berhenti&&String(c.berhenti)<=hariIni))mem.add(key(c.nama))}));
-  Object.values(memberTJ).forEach(c=>{if(c&&typeof c==="object"&&!(c.berhenti&&String(c.berhenti)<=hariIni))mem.add(key(c.nama))});
-  const lunas=(ps,metode,jumlah)=>{if(ps)return String(ps).toLowerCase()==="paid";const m=String(metode||"");return m!=="Free"&&m!=="Belum Bayar"&&Number(jumlah||0)>0};
-  const hasil=new Set();
-  Object.values(pemas||{}).forEach(p=>{
-    if(!p||p.batal||p.cancel||p.dibatalkan)return;
-    const ket=String(p.ket||""),tgl=String(p.tgl||"").slice(0,10);
-    if(!/pelunasan/i.test(ket)||tgl<batasMain()||tgl>hariIni)return;
-    const jam=jamDari(ket.match(/\((\d{1,2}):(\d{2})/));
-    const beri=(n,st,ok)=>{n=dasar(n);if(key(n)===k&&ok&&!/^member$/i.test(String(st||"").trim())&&!mem.has(k))hasil.add(tgl+"|"+jam)};
-    const n1=p.timNamaBersih||ket.replace(/^Pelunasan\s+/i,"").replace(/\s*\(.*$/,"");
-    const ok1=lunas(p.paymentStatus1,p.metode1||p.metode,p.jumlah1!=null?p.jumlah1:p.jumlah);
-    beri(n1,p.status1,ok1);
-    const n2=String(p.timNama2||"").replace(/\s*\(Booking\)\s*$/i,"").trim();
-    if(n2&&String(p.jenisPembayaran||"").toLowerCase()==="sparing")beri(n2,p.status2,lunas(p.paymentStatus2,p.metode2,p.jumlah2));
-    else if(jam&&ok1&&key(dasar(n1))){
-      const k1=key(dasar(n1));
-      Object.values(spar).forEach(sp=>{
-        if(!sp||String(sp.status||"").toLowerCase()!=="matched"||sp.batal||sp.cancel)return;
-        if(String(sp.tanggal||"").slice(0,10)!==tgl||jamDari(String(sp.jam||"").match(/(\d{1,2}):(\d{2})/))!==jam)return;
-        const ka=key(dasar(sp.timA)),kb=key(dasar(sp.timB));
-        if(ka===k1&&kb)beri(sp.timB,sp.statusB,true);else if(kb===k1&&ka)beri(sp.timA,sp.statusA,true);
-      });
-    }
-  });
-  const BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"],HRI=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
-  return[...hasil].sort().map(v=>{const[t,j]=v.split("|"),[y,m,d]=t.split("-").map(Number);return HRI[new Date(y,m-1,d).getDay()]+", "+d+" "+BLN[m-1]+" "+y+(j?" • "+j.replace(":","."):"")});
-}
 function pesan(x){
   const h=new Date().getHours(),salam=h>=5&&h<11?"Selamat pagi":h>=11&&h<15?"Selamat siang":h>=15&&h<18?"Selamat sore":"Selamat malam";
   const awal=salam+" tim *"+x.nama+"* 👋\n\n",akhir="\n\nBooking bisa lewat sini:\n"+LINK;
-  const L=tglMain(x.k),tg=L.length?"\n\n📅 *Tanggal main yang tercatat (30 hari terakhir):*\n"+L.map((t,i)=>(i+1)+". "+t).join("\n"):"";
-  if(x.voucher>0)return awal+"Selamat! Tim kamu punya *"+x.voucher+" voucher "+NILAI+"* di Sandaga Minisoccer 🎉"+tg+"\n\nYuk pakai di booking berikutnya! Hubungi kami untuk pilih jadwal main ⚽"+akhir;
-  return awal+"Terima kasih sudah main di Sandaga Minisoccer! Poin loyalty tim kamu sekarang *"+x.poin+" poin* ("+(x.poin%TARGET)+"/"+TARGET+")."+tg+"\n\nTinggal *"+(TARGET-x.poin%TARGET)+" booking lunas lagi* untuk dapat voucher "+NILAI+" 🎁\n\nYuk booking lagi jadwal main berikutnya! ⚽🔥"+akhir;
+  if(x.voucher>0)return awal+"Selamat! Tim kamu punya *"+x.voucher+" voucher "+NILAI+"* di Sandaga Minisoccer 🎉\n\nYuk pakai di booking berikutnya! Hubungi kami untuk pilih jadwal main ⚽"+akhir;
+  return awal+"Terima kasih sudah main di Sandaga Minisoccer! Poin loyalty tim kamu sekarang *"+x.poin+" poin* ("+(x.poin%TARGET)+"/"+TARGET+").\n\nTinggal *"+(TARGET-x.poin%TARGET)+" booking lunas lagi* untuk dapat voucher "+NILAI+" 🎁\n\nYuk booking lagi jadwal main berikutnya! ⚽🔥"+akhir;
 }
 function tandai(daftar){
   const up={};daftar.forEach(x=>{up["loyaltyReward/"+x.k+"/chatTgl"]=Date.now();up["loyaltyReward/"+x.k+"/chatLast"]=x.last});
@@ -3813,7 +3697,7 @@ function tandai(daftar){
 }
 function gambar(){
   list.textContent="";semua.hidden=true;
-  if(galat||reward===null||pemas===null){list.textContent=galat||"Memuat...";return}
+  if(galat||reward===null){list.textContent=galat||"Memuat...";return}
   const batas=ymd(new Date(Date.now()-30*864e5));
   const rows=Object.entries(reward).map(([k,v])=>{
     const poin=Number(v.poin||0),last=String(v.terakhirMain||"");
@@ -3854,8 +3738,6 @@ function formWa(nama){
 }
 function muat(){
   if(mulai)return;mulai=true;
-  onValue(query(ref(db,"pemasukan"),orderByChild("tgl"),startAt(batasMain())),s=>{pemas=s.val()||{};gambar()},()=>{pemas={};gambar()});
-  onValue(ref(db,"memberTanpaJadwal"),s=>{memberTJ=s.val()||{};gambar()},()=>{});
   onValue(ref(db,"loyaltyReward"),s=>{reward=s.val()||{};gambar()},()=>{galat="Data tidak bisa dibaca. Cek rules Firebase untuk loyaltyReward.";gambar()});
   onValue(ref(db,"sparring"),s=>{spar=s.val()||{};gambar()},()=>{});
   onValue(ref(db,"member"),s=>{member=s.val()||{};gambar()},()=>{});
@@ -3918,10 +3800,10 @@ html body #tim-pintas>button span{font-size:13px;font-weight:800;opacity:1;min-w
 document.head.appendChild(css5);
 const ikon={"aj-buka":'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',"ly-buka":'<path d="m12 3.2 2.5 5.1 5.6.8-4 3.9.9 5.6L12 16l-5 2.6.9-5.6-4-3.9 5.6-.8z"/>'};
 Object.entries(ikon).forEach(([id,d])=>{
-  const b=document.getElementById(id),i=document.createElement("i");
-  b.title=id==="aj-buka"?"Ajak Main":"Loyalty Reward";b.setAttribute("aria-label",b.title);
+  const b=document.getElementById(id),teks=document.createElement("span"),i=document.createElement("i");
+  teks.textContent=id==="aj-buka"?"Ajak Main":"Loyalty Reward";
   i.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-  b.replaceChildren(i);
+  b.replaceChildren(i,teks);
 });
 }
 }
@@ -4122,11 +4004,8 @@ const ganda=(rows,no)=>{
   const a=rows.find(r=>nomor(r[1])===no);return a?"Nomor ini sudah ada"+(a[0]?" atas nama "+a[0]:""):"";
 };
 const css=el("style",`
-html body #tim-pintas{grid-template-columns:repeat(4,minmax(0,1fr))}
-html body #tim-pintas>button{justify-content:center;padding:10px 0}
-#tim-pintas #km-tambah i{background:linear-gradient(135deg,#22a565,#12764a)}
-#tim-pintas #km-riwayat i{background:linear-gradient(135deg,#4a7fd0,#27549c)}
-#km .bag{display:grid;gap:10px}
+#km-buka{width:100%;margin:0 0 12px;padding:14px;border:0;border-radius:18px;background:linear-gradient(135deg,#1b6f7a,#124c55);color:#fff;font:800 14px inherit;font-family:inherit}
+html body #tim-pintas>#km-buka{grid-column:1/-1;justify-content:center;background:linear-gradient(135deg,#1b6f7a,#124c55);color:#fff;margin:0}
 #km{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:20px;background:#04141599}
 #km form{width:100%;max-width:360px;max-height:100%;overflow:auto;display:grid;gap:10px;padding:20px;border-radius:24px;background:#fffdf8;color:#0f292a}
 #km label{display:grid;gap:4px;font-size:13px;font-weight:800}
@@ -4145,33 +4024,18 @@ html body #tim-pintas>button{justify-content:center;padding:10px 0}
 #km div.aksi{display:flex;gap:8px}
 #km-riw{display:grid;gap:8px}#km-riw small{font-size:12px;font-weight:700;color:#64898b}
 #km .baris{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;border:1px solid #efe6d3;border-radius:14px}
-#km .baris>span{flex:1;min-width:0;font-size:13px;font-weight:800;overflow-wrap:anywhere}#km .baris small{display:block;white-space:nowrap}
+#km .baris span{flex:1;min-width:0;font-size:13px;font-weight:800;overflow-wrap:anywhere}#km .baris small{display:block}
 #km .baris button{height:36px;font-size:12px;font-weight:800;color:#17616b}#km .baris button.hapus{color:#b91c1c}
 #km #km-pop button.merah{background:#dc2626}#km #km-pop button.polos{background:#eef4f3;color:#0f292a}#km div.aksi button{flex:1;font-weight:800}#km button[type=submit]{background:#17616b;color:#fff;border:0}`);
 document.head.append(css);
-function form(mode){
+function form(){
   const o=el("div",null,{id:"km"}),f=el("form"),nama=el("input",null,{maxLength:60,autocomplete:"off"}),
     wa=el("input",null,{required:true,type:"tel",inputMode:"tel",placeholder:"08xxxxxxxxxx"}),
     info=el("p",null,{role:"status"}),tutup=el("button","Tutup",{type:"button"}),simpan=el("button","Simpan",{type:"submit"}),
-    aksi=el("div",null,{className:"aksi"}),judul=el("b"),l1=el("label","Nama tim (boleh kosong)"),l2=el("label","Nomor WhatsApp"),
-    daftar=el("section",null,{id:"km-riw"}),keluar=el("button","Tutup",{type:"button"}),
-    isian=el("div",null,{className:"bag"}),riwayat=el("div",null,{className:"bag"});
-  let edit=null,pop=null,stop=()=>{},total="";
-  l1.append(nama);l2.append(wa);aksi.append(tutup,simpan);isian.append(l1,l2,info,aksi);const kepala=el("header",null,{className:"rw-kepala"}),logo=el("img",null,{src:"logo.png",alt:""}),jdl=el("div"),
-    angka=el("div",null,{className:"rw-angka"}),jml=el("b","0"),jmlWa=el("b","0");
-  jdl.append(el("strong","Riwayat nomor"),el("span","Kontak dari Manajer"));
-  keluar.textContent="\u00D7";keluar.className="rw-x";keluar.title="Tutup";keluar.setAttribute("aria-label","Tutup");
-  kepala.append(logo,jdl,keluar);
-  [[jml,"Total tim"],[jmlWa,"Punya nomor WA"]].forEach(([b,t])=>{const k=el("div");k.append(b,el("span",t));angka.append(k)});
-  riwayat.append(kepala,angka,el("p","\u270D\uFE0F Nomor yang ditambahkan manual oleh Manajer",{className:"rw-info"}),daftar);
-  const salin=async(wa,b)=>{
-    let ok=true;
-    try{await navigator.clipboard.writeText(wa)}catch(_){
-      const t=el("textarea",null,{value:wa});o.append(t);t.select();ok=document.execCommand("copy");t.remove();
-    }
-    b.lastChild.textContent=ok?"Tersalin":"Gagal";
-    clearTimeout(b.jeda);b.jeda=setTimeout(()=>{b.lastChild.textContent="Salin"},1500);
-  };f.append(judul,isian,riwayat);o.append(f);document.body.append(o);
+    aksi=el("div",null,{className:"aksi"}),judul=el("b","Tambah nomor WA"),l1=el("label","Nama tim (boleh kosong)"),l2=el("label","Nomor WhatsApp"),
+    jumlah=el("b","Riwayat"),daftar=el("section",null,{id:"km-riw"});
+  let edit=null,pop=null,stop=()=>{};
+  l1.append(nama);l2.append(wa);aksi.append(tutup,simpan);f.append(judul,l1,l2,info,aksi,jumlah,daftar);o.append(f);document.body.append(o);
   const tulis=t=>{info.textContent=t};
   const popup=(jenis,kepala,isi,ya)=>{
     pop?.remove();pop=el("div",null,{id:"km-pop"});
@@ -4186,18 +4050,8 @@ function form(mode){
     pop.append(kartu);o.append(pop);
   };
   const salah=err=>popup("gagal","Gagal",/permission/i.test(String(err&&(err.code||err.message)))?"Ditolak Firebase. Cek rules untuk kontakManajer.":"Cek internet lalu coba lagi.");
-  const lihat=m=>{
-    mode=m;o.dataset.mode=m;document.body.classList.toggle("lapis-buka",m==="riwayat");isian.hidden=m!=="input";riwayat.hidden=m!=="riwayat";f.scrollTop=0;
-    judul.textContent=m==="riwayat"?"Riwayat nomor"+total:edit?"Edit nomor WA":"Tambah nomor WA";
-    simpan.textContent=edit?"Simpan perubahan":"Simpan";tutup.textContent=edit?"Batal edit":"Tutup";
-  };
-  const baru=()=>{edit=null;nama.value=wa.value="";tulis("")};
-  const dock=document.querySelector(".tabs"),lewatDock=()=>selesai();
-  const selesai=()=>{stop();o.remove();document.body.classList.remove("lapis-buka");dock.removeEventListener("click",lewatDock,true)};
-  dock.addEventListener("click",lewatDock,true);
-  tutup.onclick=()=>{if(!edit)return selesai();baru();lihat("riwayat")};
-  keluar.onclick=selesai;
-  lihat(mode);
+  const baru=()=>{edit=null;nama.value=wa.value="";tulis("");judul.textContent="Tambah nomor WA";simpan.textContent="Simpan";tutup.textContent="Tutup"};
+  tutup.onclick=()=>{if(edit)return baru();stop();o.remove()};
   const hapus=(k,x)=>popup("tanya","Hapus nomor ini?",(x.nama||"Tanpa nama")+" ("+x.wa+")",async()=>{
     if(!navigator.onLine)return popup("gagal","Gagal","Tidak ada internet.");
     popup("muat","Menghapus","Mohon tunggu...");
@@ -4205,21 +4059,14 @@ function form(mode){
   });
   stop=onValue(ref(db1,"kontakManajer"),s=>{
     const rows=Object.entries(s.val()||{}).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
-    total=" ("+rows.length+")";jml.textContent=rows.length;jmlWa.textContent=rows.filter(([,x])=>x.wa).length;if(mode==="riwayat")judul.textContent="Riwayat nomor"+total;daftar.replaceChildren();
+    jumlah.textContent="Riwayat ("+rows.length+")";daftar.replaceChildren();
     if(!rows.length)daftar.append(el("small","Belum ada nomor yang disimpan."));
     rows.forEach(([k,x])=>{
-      const b=el("div",null,{className:"baris"}),t=el("span",x.nama||"Tanpa nama"),
-        sl=el("button",null,{type:"button",className:"salin",onclick:()=>salin(x.wa||"",sl)}),
-        ed=el("button",null,{type:"button",className:"ubah",title:"Edit",onclick:()=>{
-          edit=k;nama.value=x.nama||"";wa.value=x.wa||"";tulis("");lihat("input");wa.focus();
-        }}),
-        hp=el("button",null,{type:"button",className:"hapus",title:"Hapus",onclick:()=>hapus(k,x)});
-      const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-      sl.innerHTML=svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>')+'<span>Salin</span>';
-      ed.innerHTML=svg('<path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/>');ed.setAttribute("aria-label","Edit");
-      hp.innerHTML=svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');hp.setAttribute("aria-label","Hapus");
+      const b=el("div",null,{className:"baris"}),t=el("span",x.nama||"Tanpa nama");
       t.append(el("small",x.wa));
-      b.append(t,ed,hp,sl);
+      b.append(t,el("button","Edit",{type:"button",onclick:()=>{
+        edit=k;nama.value=x.nama||"";wa.value=x.wa||"";tulis("");judul.textContent="Edit nomor WA";simpan.textContent="Simpan perubahan";tutup.textContent="Batal edit";f.scrollTop=0;wa.focus();
+      }}),el("button","Hapus",{type:"button",className:"hapus",onclick:()=>hapus(k,x)}));
       daftar.append(b);
     });
   },()=>{daftar.replaceChildren(el("small","Riwayat tidak bisa dimuat. Cek internet atau rules Firebase."))});
@@ -4243,152 +4090,13 @@ function form(mode){
         if(!r.committed)return popup("gagal","Tidak disimpan","Nomor ini sudah ada di data Manajer.");
         if(lama)await remove(ref(db1,"kontakManajer/"+lama));
       }
-      baru();lihat(lama?"riwayat":"input");popup("ok",lama?"Perubahan disimpan":"Berhasil disimpan",(n||"Tanpa nama")+" ("+no+")");
+      baru();popup("ok",lama?"Perubahan disimpan":"Berhasil disimpan",(n||"Tanpa nama")+" ("+no+")");
     }catch(err){salah(err)}finally{simpan.disabled=false}
   };
 }
-const tombol=(id,label,mode,ikon)=>{
-  const b=el("button",null,{id,type:"button",title:label,onclick:()=>form(mode)}),i=el("i");
-  b.setAttribute("aria-label",label);
-  i.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ikon+'</svg>';
-  b.append(i);return b;
-};
+const tombol=el("button","+ Tambah / kelola nomor WA",{id:"km-buka",type:"button",onclick:form});
 const pintas=document.getElementById("tim-pintas");
-if(pintas)pintas.append(
-  tombol("km-tambah","Tambah nomor WA","input",'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.500 6 6M19 8v6M16 11h6"/>'),
-  tombol("km-riwayat","Riwayat nomor WA","riwayat",'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>')
-);else console.warn("tim-pintas tidak ditemukan");
+if(pintas)pintas.append(tombol);else console.warn("tim-pintas tidak ditemukan");
 </script>
-<style id="desktop-lapis">
-/* ===== Desktop & tablet: Ajak Main dan Loyalty memakai lebar layar, tidak menabrak dock ===== */
-@media (min-width:600px){
-  #aj-lapis,#ly-lapis{padding:0 0 48px}
-  #aj-lapis>div,#ly-lapis>div{max-width:1180px;padding:20px 24px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
-  #aj-lapis header,#ly-lapis header{position:static;margin:0;padding:22px 28px;border-radius:24px;min-width:0}
-  #aj-lapis .st,#ly-lapis .st{margin:0;padding:16px 0;align-items:center;border-radius:24px}
-  #aj-lapis>div>:last-child,#ly-lapis>div>:last-child,#ly-lapis .semua{grid-column:1/-1}
-  #ly-lapis .semua{justify-self:end;width:auto;margin:0;padding:12px 22px;cursor:pointer}
-  #aj-lapis>div>:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-  #aj-lapis details,#aj-lapis .kosong{margin:0}
-  #aj-lapis .kosong{grid-column:1/-1}
-  #aj-lapis summary{padding:18px 20px;border-radius:20px}
-  #aj-lapis summary:hover{box-shadow:0 10px 24px rgba(15,23,42,.12)}
-  #aj-lapis details>.r,#aj-lapis details>p{margin:8px 0 0}
-  #ly-lapis>div>:last-child{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:stretch}
-  #ly-lapis .r{margin:0}
-  html body #tim-pintas{grid-template-columns:repeat(4,88px);justify-content:start;gap:12px}
-}
-@media (min-width:600px) and (max-width:1099px){#aj-lapis,#ly-lapis{padding-right:108px}}
-@media (min-width:900px){
-  #aj-lapis>div,#ly-lapis>div{grid-template-columns:minmax(0,1fr) 360px}
-  #aj-lapis header,#ly-lapis header{grid-column:1}
-}
-@media (min-width:1100px){#aj-lapis,#ly-lapis{padding-left:116px}}
-/* Riwayat nomor: gaya halaman kontak (kepala oranye, kartu angka, daftar kartu) */
-#km .rw-x,#km .baris button{cursor:pointer}
-#km[data-mode=riwayat]{padding:0}
-#km[data-mode=riwayat] form{display:flex;flex-direction:column;gap:0;max-width:520px;height:100%;max-height:100%;overflow:hidden;padding:0;border-radius:0;color:#3d2200;background:linear-gradient(160deg,#fff7ea,#ffe9c4)}
-#km[data-mode=riwayat] form>b{display:none}
-#km[data-mode=riwayat] .bag:not([hidden]){display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
-#km .rw-kepala{display:flex;align-items:center;gap:14px;padding:calc(18px + env(safe-area-inset-top)) 18px 20px;border-radius:0 0 28px 28px;background:linear-gradient(135deg,#ff9800,#c65f00);color:#fff;box-shadow:0 10px 24px #c65f0040}
-#km .rw-kepala img{width:48px;height:48px;object-fit:contain}
-#km .rw-kepala div{flex:1;min-width:0;display:grid}
-#km .rw-kepala strong{font-size:18px;font-weight:900;line-height:1.25}
-#km .rw-kepala span{font-size:13px;font-weight:700;opacity:.88}
-#km .rw-kepala .rw-x{flex:0 0 auto;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:#ffffff33;color:#fff;font-size:26px;line-height:1}
-#km .rw-angka{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}
-#km .rw-angka div{display:grid;padding:10px 16px;border-left:5px solid #ff9800;border-radius:18px;background:#fffdf8;box-shadow:0 6px 16px #8a4b0014}
-#km .rw-angka b{font-size:26px;font-weight:900;line-height:1.15}
-#km .rw-angka span{font-size:12px;font-weight:800;color:#c65f00}
-#km p.rw-info{margin:0 14px;padding:10px;border-radius:14px;background:#ffe4b5;color:#5c3300;font-size:12px;font-weight:800;text-align:center}
-#km[data-mode=riwayat] #km-riw{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;flex:1;min-height:0;overflow:auto;padding:0 14px calc(18px + env(safe-area-inset-bottom))}
-#km[data-mode=riwayat] #km-riw>small{text-align:center;color:#8a5a1f}
-#km[data-mode=riwayat] .baris{gap:6px;padding:10px 10px 10px 14px;border:0;border-left:5px solid #ff9800;border-radius:18px;background:#fffdf8;box-shadow:0 6px 16px #8a4b0014}
-#km[data-mode=riwayat] .baris>span{font-size:14px;font-weight:900;text-transform:uppercase;color:#3d2200}
-#km[data-mode=riwayat] .baris small{font-size:13px;font-weight:800;text-transform:none;color:#c65f00}
-#km[data-mode=riwayat] .baris button{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#fff1d9;color:#a34f00}
-#km[data-mode=riwayat] .baris button.hapus{background:#fde8e8;color:#b91c1c}
-#km[data-mode=riwayat] .baris button.salin{width:auto;min-width:88px;height:38px;padding:0 14px;border-radius:999px;background:#ff9800;color:#fff;font-size:13px;font-weight:900;box-shadow:0 6px 14px #ff980055}
-#km .baris svg{width:16px;height:16px;flex:0 0 auto}
-@media (min-width:760px){
-  #km[data-mode=riwayat]{padding:24px}
-  #km[data-mode=riwayat] form{max-width:1080px;height:auto;max-height:min(760px,100%);border-radius:28px}
-  #km .rw-kepala{border-radius:0;padding:18px 24px}
-  #km .rw-angka{padding:4px 22px 0}
-  #km p.rw-info{margin:0 22px}
-  #km[data-mode=riwayat] #km-riw{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));padding:0 22px 22px}
-}
-</style>
-<style id="tema-kontak">
-/* ===== Gaya seperti halaman Kontak tim: kepala berwarna, kartu bergaris kiri, dock pil. Satu warna per menu ===== */
-body[data-menu=laporan],#ly-lapis{--a:#007a63;--a2:#00564a;--bg1:#f2fbf6;--bg2:#d6efe3;--lembut:#d3efe7;--teks:#06352d}
-body[data-menu=tim]{--a:#0b5cff;--a2:#0a3bb0;--bg1:#f1f5ff;--bg2:#d5e2ff;--lembut:#dbe6ff;--teks:#0a2463}
-body[data-menu=catatan]{--a:#ff9800;--a2:#c65f00;--bg1:#fff8ec;--bg2:#ffe8c2;--lembut:#ffe4b5;--teks:#3d2200}
-#aj-lapis{--a:#dc2626;--a2:#991b1b;--bg1:#fff5f4;--bg2:#ffdeda;--lembut:#fee2e2;--teks:#450a0a}
-#ly-lapis{--a:#db2777;--a2:#9d174d;--bg1:#fff5f9;--bg2:#ffdcea;--lembut:#fce1ee;--teks:#500724}
-body[data-menu=ulasan]{--a:#7c3aed;--a2:#4c1d95;--bg1:#f7f4ff;--bg2:#e6dcff;--lembut:#e9ddff;--teks:#2e1065}
-body[data-menu],#aj-lapis,#ly-lapis{--navy-800:var(--a2);--navy-900:var(--teks)}
-@media screen{
-  html body{background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed}
-  html body::before{background:none}
-  html body .pagehead h2{color:var(--teks)}
-
-  /* kartu putih bergaris warna di kiri */
-  html body .card,html body .nav,html body .ul-item,html body #view-ulasan .ul-empty,html body .range{border-left:5px solid var(--a);border-radius:18px;box-shadow:0 6px 16px -6px rgba(15,23,42,.14)}
-  html body #view-ulasan .ul-empty{border-left:5px solid var(--a)}
-  html body .slot::before,html body .mrow::before{background:var(--a)}
-  html body .slot:has(.chip.warn)::before,html body .mrow:has(.chip.warn)::before{background:#f0a81a}
-  html body .slot:has(.chip.cx)::before,html body .mrow:has(.chip.cx)::before,html body .slot.batal::before{background:#d02a35}
-
-  /* kartu saldo */
-  html body .hero,html body .hwrap>.hero{background:linear-gradient(135deg,var(--a),var(--a2));box-shadow:0 14px 28px -14px var(--a2)}
-  html body .hero.neg{background:linear-gradient(135deg,#9a2c4a,#4d1630)}
-  html body .hero-period,html body .hero .hs small{color:#ffffffd0}
-
-  /* pilihan periode & filter */
-  html body .seg{background:var(--lembut)}
-  html body .seg button[aria-pressed=true],html body .chip-btn[aria-pressed=true],html body .filters button[aria-pressed=true],html body #view-ulasan #ulFilters button[aria-pressed=true]{background:var(--a)!important;border-color:var(--a)!important;color:#fff!important;box-shadow:0 8px 16px -10px var(--a2)!important}
-  html body .nav>button{color:var(--a2)}
-  html body #tim-pintas i{background:linear-gradient(135deg,var(--a),var(--a2))}
-  html body #tim-pintas #ly-buka i{background:linear-gradient(135deg,#db2777,#9d174d)}
-  html body #tim-pintas #aj-buka i{background:linear-gradient(135deg,#dc2626,#991b1b)}
-  html body .empty:has(>b)::before{background-color:var(--lembut)}
-}
-@media screen and (max-width:599px){
-  html body .top{background:linear-gradient(135deg,var(--a),var(--a2));box-shadow:0 14px 26px -18px var(--a2)}
-  html body .brand small{color:#ffffffd0}
-  body.lapis-buka .top{background:transparent;box-shadow:none}
-  html body .tabs{box-shadow:0 -10px 30px -16px var(--a2)!important}
-  html body .tabs .tab{padding:5px 0!important}
-  html body .tabs .tab[aria-selected=true]{background:linear-gradient(135deg,var(--a),var(--a2))!important;color:#fff!important;border-radius:14px}
-  html body .tabs .tab[aria-selected=true] svg{background:none!important;color:#fff!important}
-  html body .tabs .fab{background:linear-gradient(160deg,var(--a),var(--a2))}
-}
-@media screen and (min-width:600px){
-  html body .top::before{background:var(--bg1);opacity:.92}
-  html body .tabs .tab svg{background:var(--lembut);color:var(--a2)}
-  html body .tabs .tab[aria-selected=true] svg{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff}
-}
-/* Ajak Main & Loyalty */
-@media screen{
-  html body #aj-lapis,html body #ly-lapis{background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--teks)}
-  html body #aj-lapis header,html body #ly-lapis header{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff}
-  html body #aj-lapis .st,html body #ly-lapis .st{background:none;box-shadow:none;padding:0;gap:10px;text-align:left}
-  html body #aj-lapis .st span,html body #ly-lapis .st>span{display:block;padding:10px 16px;border:0;border-left:5px solid var(--a);border-radius:18px;background:#fff;box-shadow:0 6px 16px -6px rgba(15,23,42,.14);color:var(--a2);font-weight:800;text-align:left}
-  html body #ly-lapis .st>span>span{display:inline;padding:0;border:0;box-shadow:none;background:none}
-  html body #aj-lapis .st b,html body #ly-lapis .st b{color:var(--teks)}
-  html body #aj-lapis summary,html body #aj-lapis .r,html body #ly-lapis .r{border-left:5px solid var(--a)}
-  html body #ly-lapis .r .tambah{border-color:var(--a);color:var(--a)}
-  html body #ly-lapis .form button.ok{background:var(--a)}
-}
-/* Riwayat nomor: beri ruang untuk dock */
-@media (max-width:599px){
-  body.lapis-buka #km[data-mode=riwayat]{z-index:2147483000}
-  body.lapis-buka #km[data-mode=riwayat] form{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-}
-@media (min-width:600px){
-  body.lapis-buka #km[data-mode=riwayat]{z-index:2147483000;padding:24px 24px 24px 116px}
-}
-</style>
 </body>
 </html>
