@@ -3629,7 +3629,15 @@ document.addEventListener("click",async e=>{
 
 startGlobal();syncSubs();render();
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){
-  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+  let adaVersiBaru=false;
+  const sudahAdaSW=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(sudahAdaSW)adaVersiBaru=true});
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{
+    document.addEventListener("visibilitychange",()=>{
+      if(document.visibilityState==="visible")reg.update().catch(()=>{});
+      else if(adaVersiBaru)location.reload(); // muat ulang saat aplikasi disembunyikan
+    });
+  }).catch(()=>{})});
 }
 
 /* ---------- Ajak Main: riwayat kiriman dari aplikasi admin ---------- */
