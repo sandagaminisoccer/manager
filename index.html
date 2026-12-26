@@ -1551,7 +1551,7 @@ body::before{background:radial-gradient(55% 38% at 92% -4%,#ffe3bd 0,transparent
 
 
 </head>
-<body>
+<body data-menu="laporan">
 
 <header class="top">
   <div class="top-in">
@@ -2541,6 +2541,7 @@ function renderSide(){
 setInterval(renderSide,60000);
 function render(){
   renderNet();renderSide();ulBadge();
+  document.body.dataset.menu=S.tab;
   $("#view-laporan").hidden=S.tab!=="laporan";
   $("#view-tim").hidden=S.tab!=="tim";
   $("#view-catatan").hidden=S.tab!=="catatan";
@@ -4174,7 +4175,6 @@ function form(mode){
   const tulis=t=>{info.textContent=t};
   const popup=(jenis,kepala,isi,ya)=>{
     pop?.remove();pop=el("div",null,{id:"km-pop"});
-    if(jenis==="gagal"&&mode==="input"&&!edit)nama.value=wa.value="";
     const kartu=el("section",null,{role:jenis==="muat"?"status":"alertdialog"}),ikon=el("div",null,{className:"ikon "+jenis});
     ikon.append(el("span",{muat:"⚽",ok:"✓",gagal:"✕",tanya:"?"}[jenis]));
     kartu.append(ikon,el("h3",kepala),el("p",isi));
@@ -4187,12 +4187,14 @@ function form(mode){
   };
   const salah=err=>popup("gagal","Gagal",/permission/i.test(String(err&&(err.code||err.message)))?"Ditolak Firebase. Cek rules untuk kontakManajer.":"Cek internet lalu coba lagi.");
   const lihat=m=>{
-    mode=m;o.dataset.mode=m;isian.hidden=m!=="input";riwayat.hidden=m!=="riwayat";f.scrollTop=0;
+    mode=m;o.dataset.mode=m;document.body.classList.toggle("lapis-buka",m==="riwayat");isian.hidden=m!=="input";riwayat.hidden=m!=="riwayat";f.scrollTop=0;
     judul.textContent=m==="riwayat"?"Riwayat nomor"+total:edit?"Edit nomor WA":"Tambah nomor WA";
     simpan.textContent=edit?"Simpan perubahan":"Simpan";tutup.textContent=edit?"Batal edit":"Tutup";
   };
   const baru=()=>{edit=null;nama.value=wa.value="";tulis("")};
-  const selesai=()=>{stop();o.remove()};
+  const dock=document.querySelector(".tabs"),lewatDock=()=>selesai();
+  const selesai=()=>{stop();o.remove();document.body.classList.remove("lapis-buka");dock.removeEventListener("click",lewatDock,true)};
+  dock.addEventListener("click",lewatDock,true);
   tutup.onclick=()=>{if(!edit)return selesai();baru();lihat("riwayat")};
   keluar.onclick=selesai;
   lihat(mode);
@@ -4317,40 +4319,76 @@ if(pintas)pintas.append(
   #km[data-mode=riwayat] #km-riw{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));padding:0 22px 22px}
 }
 </style>
-<style id="samakan-riwayat">
-/* Ajak Main, Loyalty, Tambah nomor: gaya sama dengan Riwayat nomor */
-html body #aj-lapis,html body #ly-lapis{background:linear-gradient(160deg,#fff7ea,#ffe9c4);color:#3d2200}
-html body #aj-lapis header,html body #ly-lapis header{background:linear-gradient(135deg,#ff9800,#c65f00);color:#fff;border-radius:0 0 28px 28px;box-shadow:0 10px 24px #c65f0040;font-weight:900}
-html body #aj-lapis .st,html body #ly-lapis .st{background:none;box-shadow:none;padding:0;gap:10px;text-align:left}
-html body #aj-lapis .st>span,html body #ly-lapis .st>span{padding:10px 16px;border:0;border-left:5px solid #ff9800;border-radius:18px;background:#fffdf8;box-shadow:0 6px 16px #8a4b0014;font-size:12px;font-weight:800;color:#c65f00}
-html body #aj-lapis .st b,html body #ly-lapis .st b{display:block;font-size:26px;font-weight:900;color:#3d2200}
-html body #aj-lapis .r,html body #ly-lapis .r,html body #aj-lapis summary,html body #aj-lapis .kosong{border:0;border-left:5px solid #ff9800;border-radius:18px;background:#fffdf8;box-shadow:0 6px 16px #8a4b0014}
-html body #aj-lapis .r a,html body #ly-lapis .r a{border-radius:999px;background:#ff9800;color:#fff}
-html body #ly-lapis .r .tambah{border-color:#ff9800;color:#a34f00;border-radius:50%;background:#fff1d9}
-html body #ly-lapis .semua,html body #ly-lapis .form button.ok{background:#ff9800;color:#fff}
-#km{z-index:2147483000}
-/* Tambah nomor WA: pop-up */
-#km[data-mode=input] form{gap:0;padding:0 16px 16px;background:#fff7ea;color:#3d2200}
-#km[data-mode=input] form>b{margin:0 -16px 16px;padding:18px 20px;background:linear-gradient(135deg,#ff9800,#c65f00);color:#fff;font-size:18px;font-weight:900}
-html body #km[data-mode=input] button[type=submit]{background:#ff9800}
-body.km-buka:has(#km[data-mode=input]) .top{z-index:30}
-#km[data-mode=riwayat] #km-riw{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
-/* dock tetap tampil */
-body.km-buka .top{z-index:2147483001;background:transparent;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
-body.km-buka .top::before,body.km-buka .top::after{display:none}
-body.km-buka .top-in>:not(.tabs),body.km-buka .top>:not(.top-in){visibility:hidden}
-body.km-buka .tabs{pointer-events:auto}
-/* saat kotak konfirmasi muncul, dock ada di belakangnya */
-body.km-buka:has(#km-pop) .top{z-index:30}
-@media (min-width:600px) and (max-width:1099px){html body #km{padding-right:108px}}
-@media (min-width:1100px){html body #km{padding-left:116px}}
+<style id="tema-kontak">
+/* ===== Gaya seperti halaman Kontak tim: kepala berwarna, kartu bergaris kiri, dock pil. Satu warna per menu ===== */
+body[data-menu=laporan],#ly-lapis{--a:#007a63;--a2:#00564a;--bg1:#f2fbf6;--bg2:#d6efe3;--lembut:#d3efe7;--teks:#06352d}
+body[data-menu=tim]{--a:#0b5cff;--a2:#0a3bb0;--bg1:#f1f5ff;--bg2:#d5e2ff;--lembut:#dbe6ff;--teks:#0a2463}
+body[data-menu=catatan]{--a:#ff9800;--a2:#c65f00;--bg1:#fff8ec;--bg2:#ffe8c2;--lembut:#ffe4b5;--teks:#3d2200}
+#aj-lapis{--a:#dc2626;--a2:#991b1b;--bg1:#fff5f4;--bg2:#ffdeda;--lembut:#fee2e2;--teks:#450a0a}
+#ly-lapis{--a:#db2777;--a2:#9d174d;--bg1:#fff5f9;--bg2:#ffdcea;--lembut:#fce1ee;--teks:#500724}
+body[data-menu=ulasan]{--a:#7c3aed;--a2:#4c1d95;--bg1:#f7f4ff;--bg2:#e6dcff;--lembut:#e9ddff;--teks:#2e1065}
+body[data-menu],#aj-lapis,#ly-lapis{--navy-800:var(--a2);--navy-900:var(--teks)}
+@media screen{
+  html body{background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed}
+  html body::before{background:none}
+  html body .pagehead h2{color:var(--teks)}
+
+  /* kartu putih bergaris warna di kiri */
+  html body .card,html body .nav,html body .ul-item,html body #view-ulasan .ul-empty,html body .range{border-left:5px solid var(--a);border-radius:18px;box-shadow:0 6px 16px -6px rgba(15,23,42,.14)}
+  html body #view-ulasan .ul-empty{border-left:5px solid var(--a)}
+  html body .slot::before,html body .mrow::before{background:var(--a)}
+  html body .slot:has(.chip.warn)::before,html body .mrow:has(.chip.warn)::before{background:#f0a81a}
+  html body .slot:has(.chip.cx)::before,html body .mrow:has(.chip.cx)::before,html body .slot.batal::before{background:#d02a35}
+
+  /* kartu saldo */
+  html body .hero,html body .hwrap>.hero{background:linear-gradient(135deg,var(--a),var(--a2));box-shadow:0 14px 28px -14px var(--a2)}
+  html body .hero.neg{background:linear-gradient(135deg,#9a2c4a,#4d1630)}
+  html body .hero-period,html body .hero .hs small{color:#ffffffd0}
+
+  /* pilihan periode & filter */
+  html body .seg{background:var(--lembut)}
+  html body .seg button[aria-pressed=true],html body .chip-btn[aria-pressed=true],html body .filters button[aria-pressed=true],html body #view-ulasan #ulFilters button[aria-pressed=true]{background:var(--a)!important;border-color:var(--a)!important;color:#fff!important;box-shadow:0 8px 16px -10px var(--a2)!important}
+  html body .nav>button{color:var(--a2)}
+  html body #tim-pintas i{background:linear-gradient(135deg,var(--a),var(--a2))}
+  html body #tim-pintas #ly-buka i{background:linear-gradient(135deg,#db2777,#9d174d)}
+  html body #tim-pintas #aj-buka i{background:linear-gradient(135deg,#dc2626,#991b1b)}
+  html body .empty:has(>b)::before{background-color:var(--lembut)}
+}
+@media screen and (max-width:599px){
+  html body .top{background:linear-gradient(135deg,var(--a),var(--a2));box-shadow:0 14px 26px -18px var(--a2)}
+  html body .brand small{color:#ffffffd0}
+  body.lapis-buka .top{background:transparent;box-shadow:none}
+  html body .tabs{box-shadow:0 -10px 30px -16px var(--a2)!important}
+  html body .tabs .tab{padding:5px 0!important}
+  html body .tabs .tab[aria-selected=true]{background:linear-gradient(135deg,var(--a),var(--a2))!important;color:#fff!important;border-radius:14px}
+  html body .tabs .tab[aria-selected=true] svg{background:none!important;color:#fff!important}
+  html body .tabs .fab{background:linear-gradient(160deg,var(--a),var(--a2))}
+}
+@media screen and (min-width:600px){
+  html body .top::before{background:var(--bg1);opacity:.92}
+  html body .tabs .tab svg{background:var(--lembut);color:var(--a2)}
+  html body .tabs .tab[aria-selected=true] svg{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff}
+}
+/* Ajak Main & Loyalty */
+@media screen{
+  html body #aj-lapis,html body #ly-lapis{background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--teks)}
+  html body #aj-lapis header,html body #ly-lapis header{background:linear-gradient(135deg,var(--a),var(--a2));color:#fff}
+  html body #aj-lapis .st,html body #ly-lapis .st{background:none;box-shadow:none;padding:0;gap:10px;text-align:left}
+  html body #aj-lapis .st span,html body #ly-lapis .st>span{display:block;padding:10px 16px;border:0;border-left:5px solid var(--a);border-radius:18px;background:#fff;box-shadow:0 6px 16px -6px rgba(15,23,42,.14);color:var(--a2);font-weight:800;text-align:left}
+  html body #ly-lapis .st>span>span{display:inline;padding:0;border:0;box-shadow:none;background:none}
+  html body #aj-lapis .st b,html body #ly-lapis .st b{color:var(--teks)}
+  html body #aj-lapis summary,html body #aj-lapis .r,html body #ly-lapis .r{border-left:5px solid var(--a)}
+  html body #ly-lapis .r .tambah{border-color:var(--a);color:var(--a)}
+  html body #ly-lapis .form button.ok{background:var(--a)}
+}
+/* Riwayat nomor: beri ruang untuk dock */
+@media (max-width:599px){
+  body.lapis-buka #km[data-mode=riwayat]{z-index:2147483000}
+  body.lapis-buka #km[data-mode=riwayat] form{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:600px){
+  body.lapis-buka #km[data-mode=riwayat]{z-index:2147483000;padding:24px 24px 24px 116px}
+}
 </style>
-<script>
-(function(){
-  new MutationObserver(function(){document.body.classList.toggle("km-buka",!!document.getElementById("km"))}).observe(document.body,{childList:true});
-  var t=document.querySelector(".tabs");
-  if(t)t.addEventListener("click",function(){var x=document.querySelector("#km .rw-x");if(x)x.click()},true);
-})();
-</script>
 </body>
 </html>
